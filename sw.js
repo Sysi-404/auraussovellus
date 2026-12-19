@@ -1,14 +1,24 @@
-const CACHE_NAME = "auraus-web-v1";
+const CACHE_NAME = "auraus-web-v2";
 const ASSETS = ["./","./index.html","./manifest.webmanifest","./assets/icon-192.png","./assets/icon-512.png"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(ASSETS))));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE_NAME).map(k=>caches.delete(k))))));
 self.addEventListener("fetch",event=>{
   const url=new URL(event.request.url);
-  if(url.origin===location.origin && event.request.method==="GET") {
-    event.respondWith(caches.match(event.request).then(cached=>cached||fetch(event.request).then(response=>{
-      const copy=response.clone(); caches.open(CACHE_NAME).then(c=>c.put(event.request,copy)); return response;
-    })));
+  if(url.origin!==location.origin || event.request.method!=="GET") return;
+  // Always check the network first for the page so new website versions appear immediately.
+  if(event.request.mode==="navigate" || url.pathname.endsWith("/index.html") || url.pathname==="/") {
+    event.respondWith(fetch(event.request).then(response=>{
+      const copy=response.clone();
+      caches.open(CACHE_NAME).then(cache=>cache.put(event.request,copy));
+      return response;
+    }).catch(()=>caches.match(event.request).then(cached=>cached||caches.match("./index.html"))));
+    return;
   }
+  event.respondWith(caches.match(event.request).then(cached=>cached||fetch(event.request).then(response=>{
+    const copy=response.clone();
+    caches.open(CACHE_NAME).then(cache=>cache.put(event.request,copy));
+    return response;
+  })));
 });
 self.addEventListener("notificationclick",event=>{
   event.notification.close();
