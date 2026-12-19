@@ -394,6 +394,13 @@ const CITY = {
   vantaa:{name:"Vantaa",place:"Vantaa",lat:60.2934,lon:25.0378},
   riihimaki:{name:"Riihimäki",place:"Riihimäki",lat:60.7372,lon:24.7771}
 };
+// FMI observation stations. Riihimäki has no suitable local snow sensor in
+// the station list; FMI's nearest observation station is Hyvinkää Hyvinkäänkylä.
+const FMI_STATIONS = {
+  vantaa:{fmisid:"100968",name:"Helsinki-Vantaa lentoasema",distanceLabel:"Vantaan havaintoasema"},
+  riihimaki:{fmisid:"101130",name:"Hyvinkää Hyvinkäänkylä",distanceLabel:"noin 15,8 km Riihimäeltä"}
+};
+const MAX_SNOW_AGE_MS = 30 * 60 * 1000;
 const FMI="https://opendata.fmi.fi/wfs";
 const DIGITRAFFIC="https://tie.digitraffic.fi/api/weather/v1";
 const FORECA_WORKER_URL="https://auraus-foreca.miikokalevi.workers.dev";
@@ -496,7 +503,7 @@ function parseTimeValuePairs(xmlText){
     const prop=member.getElementsByTagNameNS("*","observedProperty")[0];
     const href=(prop?.getAttribute("href")||"")+" "+(prop?.textContent||"");
     const key=href.match(/temperature|t2m/i)?"temperature":
-      href.match(/snow_aws|snowdepth/i)?"snowdepth":
+      href.match(/snow_aws|snowdepth|(?:[?&]param=|\/|^)snow(?:[&#/ ]|$)/i)?"snowdepth":
       href.match(/precipitation/i)?"precipitation":
       href.match(/weather.?symbol|weather.?code/i)?"weather":
       href.match(/windspeed/i)?"wind":null;
@@ -505,33 +512,66 @@ function parseTimeValuePairs(xmlText){
       time:node.getElementsByTagNameNS("*","time")[0]?.textContent,
       value:Number(node.getElementsByTagNameNS("*","value")[0]?.textContent)
     })).filter(x=>x.time&&Number.isFinite(x.value));
-    if(points.length)output[key]=points.sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));
+    if(points.length){
+      output[key]??=[];
+      output[key].push(...points);
+    }
+  }
+  for(const key of Object.keys(output)){
+    output[key].sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));
   }
   return output;
 }
 async function fetchFmiObservations(city){
-  // Request air temperature and snow depth independently. A nearby station may
-  // report temperature but have no snow sensor; a combined request can hide that.
+  // Use a known weather station for each city rather than FMI's unreliable
+  // place-name lookup. Riihimäki uses nearby Hyvinkää Hyvinkäänkylä (FMISID 101130).
+  const station=FMI_STATIONS[city];
   const query="fmi::observations::weather::timevaluepair";
-  const [temperatureResult,snowResult]=await Promise.allSettled([
-    fetch(fmiUrl(city,query,"t2m",{maxlocations:10}),{cache:"no-store"}).then(async r=>{
-      if(!r.ok)throw new Error("FMI lämpötilavirhe HTTP "+r.status);
-      return parseTimeValuePairs(await r.text()).temperature||[];
-    }),
-    fetch(fmiUrl(city,query,"snow_aws",{maxlocations:20}),{cache:"no-store"}).then(async r=>{
-      if(!r.ok)throw new Error("FMI lumensyvyysvirhe HTTP "+r.status);
-      const parsed=parseTimeValuePairs(await r.text());
-      return parsed.snowdepth||[];
-    })
+  const dailyQuery="fmi::observations::weather::daily::timevaluepair";
+  const requestXml=async(url)=>{
+    const res=await fetch(url,{cache:"no-store"});
+    if(!res.ok)throw new Error("FMI HTTP "+res.status);
+    return parseTimeValuePairs(await res.text());
+  };
+  const now=new Date(),start=new Date(now.getTime()-48*60*60*1000);
+  const iso=x=>x.toISOString();
+  const stationParams={fmisid:station.fmisid,place:null,starttime:iso(start),endtime:iso(now)};
+  const [temperatureResult,snowAwsResult,dailySnowResult]=await Promise.allSettled([
+    requestXml(fmiUrl(city,query,"t2m",stationParams)).then(x=>x.temperature||[]),
+    requestXml(fmiUrl(city,query,"snow_aws",stationParams)).then(x=>x.snowdepth||[]),
+    requestXml(fmiUrl(city,dailyQuery,"snow",{
+      fmisid:station.fmisid,place:null,starttime:iso(start),endtime:iso(now)
+    })).then(x=>x.snowdepth||[])
   ]);
   const latestOf=arr=>arr&&arr.length?arr.slice().sort((a,b)=>Date.parse(b.time)-Date.parse(a.time))[0]:null;
   const temperature=temperatureResult.status==="fulfilled"?latestOf(temperatureResult.value):null;
-  const snowdepth=snowResult.status==="fulfilled"?latestOf(snowResult.value):null;
+  const autoSnow=snowAwsResult.status==="fulfilled"?latestOf(snowAwsResult.value):null;
+  const dailySnow=dailySnowResult.status==="fulfilled"?latestOf(dailySnowResult.value):null;
+  // Choose whichever FMI snow observation is newer. Label daily fallback data
+  // clearly so it cannot be mistaken for a sub-hourly automatic sensor reading.
+  const snowCandidates=[
+    ...(autoSnow?[{point:autoSnow,source:"automaattinen FMI-lumensyvyysanturi"}]:[]),
+    ...(dailySnow?[{point:dailySnow,source:"FMI:n päivittäinen lumensyvyysmittaus"}]:[])
+  ].sort((a,b)=>Date.parse(b.point.time)-Date.parse(a.point.time));
+  const snowdepth=snowCandidates[0]?.point||null;
+  const snowSource=snowCandidates[0]?.source||"FMI";
+  const snowAgeMs=snowdepth?Math.max(0,now.getTime()-Date.parse(snowdepth.time)):Infinity;
+  const snowIsFresh=!!snowdepth && snowAgeMs<=MAX_SNOW_AGE_MS;
   if(!temperature&&!snowdepth){
-    const reason=[temperatureResult,snowResult].filter(x=>x.status==="rejected").map(x=>x.reason?.message).join("; ");
+    const reason=[
+      ...(temperatureResult.status==="rejected"?[temperatureResult.reason?.message]:[]),
+      ...(snowAwsResult.status==="rejected"?[snowAwsResult.reason?.message]:[]),
+      ...(dailySnowResult.status==="rejected"?[dailySnowResult.reason?.message]:[])
+    ].filter(Boolean).join("; ");
     throw new Error(reason||"FMI ei palauttanut lämpötila- eikä lumensyvyyshavaintoja.");
   }
-  return {temperature,snowdepth,temperatureError:temperatureResult.status==="rejected"?temperatureResult.reason?.message:null,snowError:snowResult.status==="rejected"?snowResult.reason?.message:null};
+  const snowErrors=[snowAwsResult,dailySnowResult].filter(x=>x.status==="rejected").map(x=>x.reason?.message);
+  return {
+    temperature,snowdepth,snowIsFresh,snowAgeMs,snowSource,
+    snowStationName:station.name,snowStationDistance:station.distanceLabel,
+    temperatureError:temperatureResult.status==="rejected"?temperatureResult.reason?.message:null,
+    snowError:snowdepth?null:(snowErrors.join("; ")||"Asemalta ei löytynyt lumensyvyyshavaintoa.")
+  };
 }
 async function fetchFmiForecast(city){
   const url=fmiUrl(city,"fmi::forecast::harmonie::surface::point::timevaluepair","Temperature,Precipitation1h,WeatherSymbol3,WindSpeedMS");
@@ -620,7 +660,7 @@ async function dbSet(key,value){
 async function evaluateAlerts(city,obs){
   const cfg=alertSettings[city];
   if(!cfg.enabled||!("Notification"in window)||Notification.permission!=="granted"||!("serviceWorker"in navigator))return;
-  const snow=obs.snowdepth;if(!snow)return;
+  const snow=obs.snowdepth;if(!snow||!obs.snowIsFresh)return;
   const above=snow.value>=cfg.snowCm,active=await dbGet(city+":snow-active");
   if(above&&!active){
     const muted=await dbGet(city+":muted-until");
@@ -686,7 +726,9 @@ async function refreshAllWeather(){
     document.getElementById("live-temp").textContent=t?Number(t.value).toFixed(1).replace(".",",")+" °C":"—";
     document.getElementById("live-snow").textContent=s?Number(s.value).toFixed(1).replace(".",",")+" cm":"—";
     document.getElementById("live-temp-time").textContent=t?`Lähin lämpötilahavainto · ${new Date(t.time).toLocaleString("fi-FI")}`:(obs.temperatureError||"Ei lämpötilahavaintoa");
-    document.getElementById("live-snow-time").textContent=s?`Lumensyvyys · ${new Date(s.time).toLocaleString("fi-FI")}`:(obs.snowError||"Lähialueelta ei löytynyt tuoretta lumensyvyyshavaintoa");
+    const snowAgeMin=s?Math.round((obs.snowAgeMs||0)/60000):null;
+    const snowFreshness=s?(obs.snowIsFresh?"tuore":"VANHENTUNUT · ei käytetä hälytyksissä")+` · ${snowAgeMin} min` : "";
+    document.getElementById("live-snow-time").textContent=s?`${obs.snowSource} · ${obs.snowStationName} (${obs.snowStationDistance}) · ${new Date(s.time).toLocaleString("fi-FI")} · ${snowFreshness}`:(obs.snowError||"Asemalta ei löytynyt lumensyvyyshavaintoa");
     if(status)status.textContent=`${CITY[city].name}: FMI-mittaukset · lämpötila ja lumensyvyys haetaan erikseen · ${new Date().toLocaleTimeString("fi-FI")}`;
   }else{
     if(status)status.textContent=`${CITY[city].name}: FMI-mittaukset eivät onnistuneet: ${selectedObs.reason?.message||"tuntematon virhe"}`;
@@ -703,7 +745,7 @@ async function refreshAllWeather(){
   const selected=latest[city];
   if(summary&&selected){
     const t=selected.temperature,s=selected.snowdepth;
-    summary.innerHTML=`<div class="card"><div class="card-label">Mitattu lämpötila</div><div class="card-val">${t?Number(t.value).toFixed(1)+" °C":"—"}</div><div class="card-sub">FMI · ${CITY[city].name}</div></div><div class="card"><div class="card-label">Lumensyvyys</div><div class="card-val">${s?Number(s.value).toFixed(1)+" cm":"—"}</div><div class="card-sub">FMI · ${CITY[city].name} · kokonaislumensyvyys</div></div>`;
+    summary.innerHTML=`<div class="card"><div class="card-label">Mitattu lämpötila</div><div class="card-val">${t?Number(t.value).toFixed(1)+" °C":"—"}</div><div class="card-sub">FMI · ${CITY[city].name}</div></div><div class="card"><div class="card-label">Lumensyvyys</div><div class="card-val">${s?Number(s.value).toFixed(1)+" cm":"—"}</div><div class="card-sub">FMI · ${selected.snowStationName||CITY[city].name} · ${selected.snowIsFresh?"tuore":"mittaus vanhentunut"} · kokonaislumensyvyys</div></div>`;
   }
 }
 function initApp(){

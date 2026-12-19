@@ -41,3 +41,9 @@ See [`cloudflare-foreca/README.md`](cloudflare-foreca/README.md) for Cloudflare 
 - Added the missing `refreshLiveWeather()` handler used by the manual refresh button.
 - FMI air temperature (`t2m`) and automatic snow depth (`snow_aws`) are queried independently, with a larger nearby-station search for snow depth. A station without a snow sensor no longer prevents temperature from appearing.
 - Service-worker cache version bumped to v5 so the updated page assets replace older cached assets.
+
+## FMI measurement stations
+
+- Vantaa: Helsinki-Vantaa airport, FMISID `100968`.
+- Riihimäki: nearby Hyvinkää Hyvinkäänkylä, FMISID `101130` (approximately 15.8 km from Riihimäki). This is a nearby proxy station, not a sensor located inside Riihimäki.
+- The website prefers the automatic `snow_aws` observation and falls back to FMI daily `snow` only when the automatic value is unavailable. Readings older than 30 minutes are labelled stale and are not used to trigger snow alerts.
