@@ -339,7 +339,7 @@
     <div class="snow-counter-top">
       <div>
         <h2 style="margin:0;">Uuden lumen seuranta</h2>
-        <p class="card-sub" style="margin-top:4px;">Aloita uusi laskenta tästä hetkestä. Uusi aloitus päättää aiemman laskennan ja nollaa lukeman.</p>
+        <p class="card-sub" style="margin-top:4px;">Aloita uusi laskenta uusimmasta FMI-havainnosta. Jos havainto on vanha, laskenta käynnistyy silti ja näyttää varoituksen; havaintohetken ja aloitushetken välillä kertynyt lumi voi tulla mukaan laskuriin.</p>
       </div>
       <span class="snow-counter-pill" id="snow-counter-pill">Ei aktiivinen</span>
     </div>
@@ -783,13 +783,19 @@ function renderSnowCounter(payload){
   stopButton.disabled=snowCounterBusy||!active;
   startButton.textContent=active?"Aloita uusi laskenta (nollaa)":"Aloita uusi laskenta";
   const parts=[];
+  const ageLabel=minutes=>minutes==null?"—":minutes<60?`${Math.round(minutes)} min`:`${Math.floor(minutes/60)} h ${Math.round(minutes%60)} min`;
+  const baselineAge=payload?.baselineAgeMinutes??session?.baselineAgeMinutes??null;
+  const lastCheck=session?.lastCheckedAt?new Date(session.lastCheckedAt).toLocaleString("fi-FI"):null;
   if(session?.stationName)parts.push(`Asema: ${session.stationName} (${session.stationId})`);
-  if(session?.lastError)parts.push("Viimeisin taustapäivitys epäonnistui: "+session.lastError);
-  if(session?.lastSampleAt&&age!==null&&age>30)parts.push("Viimeisin mittaus on yli 30 minuuttia vanha; laskuri odottaa uutta FMI-havaintoa.");
+  if(session?.baselineObservedAt&&baselineAge!==null&&baselineAge>30)parts.push(`VAROITUS: lähtötason havainto oli aloitushetkellä ${ageLabel(session.baselineAgeMinutes)} vanha (${new Date(session.baselineObservedAt).toLocaleString("fi-FI")}). Laskenta käynnistyi silti. Aloitusta edeltänyt lumisade voi sisältyä lähtötasoon.`);
+  if(session?.lastError)parts.push("Viimeisin taustapäivitys: "+session.lastError);
+  if(session?.lastCheckStatus==="no_new_observation")parts.push("Viimeisellä tarkistuksella ei ollut uutta FMI-lumensyvyyshavaintoa; edellinen arvo säilytetään.");
+  if(session?.lastSampleAt&&age!==null&&age>30)parts.push(`Viimeisin FMI:n mittaus on ${ageLabel(age)} vanha. Cloudflare tarkisti FMI:n viimeksi ${lastCheck||"tuntemattomaan aikaan"}; tarkistus ei tarkoita, että FMI olisi julkaissut uuden mittauksen.`);
+  else if(lastCheck)parts.push(`FMI tarkistettu palvelimelta: ${lastCheck}.`);
   if(session?.startedAt)parts.push("Laskenta aloitettu "+new Date(session.startedAt).toLocaleString("fi-FI"));
   if(snowCounterActionError)parts.push(snowCounterActionError);
   error.textContent=parts.join(" · ");
-  error.classList.toggle("snow-counter-warning",!!session?.lastError||(age!==null&&age>30));
+  error.classList.toggle("snow-counter-warning",!!session?.lastError||(age!==null&&age>30)||(baselineAge!==null&&baselineAge>30));
 }
 async function refreshSnowCounter(city=currentCity){
   const requestId=++snowCounterRequestSequence;
@@ -811,7 +817,7 @@ async function startSnowCounter(){
   snowCounterBusy=true;
   renderSnowCounter(snowCounterPayload);
   const status=document.getElementById("snow-counter-state");
-  if(status)status.textContent="Haetaan tuoretta lähtötasoa FMI:ltä…";
+  if(status)status.textContent="Haetaan viimeisintä saatavilla olevaa FMI-lähtötasoa…";
   try{
     const response=await fetch(`${SNOW_COUNTER_URL}/start?city=${encodeURIComponent(city)}`,{method:"POST",cache:"no-store"});
     const data=await response.json();
@@ -822,7 +828,7 @@ async function startSnowCounter(){
     snowCounterActionError="Laskentaa ei voitu aloittaa: "+error.message;
     const target=document.getElementById("snow-counter-error");
     if(target)target.textContent=snowCounterActionError;
-    if(status)status.textContent="Laskenta ei käynnistynyt. Tarkista FMI:n tuore lumensyvyyshavainto.";
+    if(status)status.textContent="Laskenta ei käynnistynyt. Tarkista FMI:n lumensyvyysaseman tiedot.";
   }finally{
     snowCounterBusy=false;
     if(city===currentCity)await refreshSnowCounter(city);

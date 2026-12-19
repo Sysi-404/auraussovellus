@@ -54,10 +54,18 @@ See [`cloudflare-foreca/README.md`](cloudflare-foreca/README.md) for Cloudflare 
 Version 7 fixes FMI WFS observation parsing. FMI returns the observed-property URL as the namespaced `xlink:href` attribute. The previous parser read only an unqualified `href` attribute and consequently ignored every temperature and snow-depth observation series. The parser now reads `xlink:href`, reports WFS exception messages, and uses station-ID-only requests when an FMISID is selected. The service-worker cache is bumped to `auraus-web-v7`.
 
 
-## Persistent new-snow counter (v8)
+## Persistent new-snow counter (v9)
 
 The weather page includes a phone-friendly **Uuden lumen seuranta** panel. Choose a city and press **Aloita uusi laskenta** to fetch a fresh FMI `snow_aws` baseline. Starting again replaces/ends the previous counter for that city. **Lopeta laskenta** stops it and preserves the final number.
 
 The counter is stored in the existing Cloudflare KV binding and continues to sample every 10 minutes through a separate Cloudflare Cron Trigger after the browser is closed. Keep the existing Foreca `*/15 * * * *` trigger and add `*/10 * * * *` for snow sampling. See `cloudflare-foreca/README.md` for deployment steps.
 
-The value is the greatest increase in measured ground snow depth since the baseline, not a guaranteed total snowfall amount. Snow settling, drifting and melting can affect it. It only updates when FMI provides a new `snow_aws` observation no more than 30 minutes old. Riihimäki uses nearby Hyvinkää Hyvinkäänkylä station 101130 as a proxy.
+The value is the greatest increase in measured ground snow depth since the baseline, not a guaranteed total snowfall amount. Snow settling, drifting and melting can affect it. Cloudflare checks every 10 minutes, but the FMI sensor publishes observations on its own station/parameter schedule. New observations are accepted even if FMI delivered them late; duplicate timestamps are ignored. The UI displays the actual observation age separately from the last Cloudflare check. Riihimäki uses nearby Hyvinkää Hyvinkäänkylä station 101130 as a proxy.
+
+
+### v9 changes
+
+- Start no longer rejects old FMI snow-depth observations. It searches up to 365 days back and warns with the age of the baseline.
+- Background sampling no longer discards a chronologically newer observation just because it is older than 30 minutes. It deduplicates by measurement timestamp.
+- `GET /api/snow-counter/diagnostics?city=vantaa|riihimaki` reports the last 30 days of observation timestamps and measured gaps so the station's actual publishing rhythm can be inspected.
+- The 10-minute Cloudflare Cron is a polling interval, not a promise that FMI publishes a new snow-depth observation every 10 minutes.
