@@ -47,3 +47,8 @@ See [`cloudflare-foreca/README.md`](cloudflare-foreca/README.md) for Cloudflare 
 - Vantaa: Helsinki-Vantaa airport, FMISID `100968`.
 - Riihimäki: nearby Hyvinkää Hyvinkäänkylä, FMISID `101130` (approximately 15.8 km from Riihimäki). This is a nearby proxy station, not a sensor located inside Riihimäki.
 - The website prefers the automatic `snow_aws` observation and falls back to FMI daily `snow` only when the automatic value is unavailable. Readings older than 30 minutes are labelled stale and are not used to trigger snow alerts.
+
+
+## Version 7 FMI observation parser fix
+
+Version 7 fixes FMI WFS observation parsing. FMI returns the observed-property URL as the namespaced `xlink:href` attribute. The previous parser read only an unqualified `href` attribute and consequently ignored every temperature and snow-depth observation series. The parser now reads `xlink:href`, reports WFS exception messages, and uses station-ID-only requests when an FMISID is selected. The service-worker cache is bumped to `auraus-web-v7`.

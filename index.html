@@ -492,16 +492,26 @@ function setCityLoadingState(city){
 }
 function fmiUrl(city,query,params,extra={}){
   const u=new URL(FMI);
-  Object.entries({service:"WFS",version:"2.0.0",request:"getFeature",storedquery_id:query,place:CITY[city].place,parameters:params,...extra}).forEach(([k,v])=>{if(v!==undefined&&v!==null)u.searchParams.set(k,v);});
+  const args={service:"WFS",version:"2.0.0",request:"getFeature",storedquery_id:query,place:CITY[city].place,parameters:params,...extra};
+  // When querying a station by FMISID, do not also send a city/place selector.
+  // FMI's station-specific requests should use the station ID alone.
+  if(extra.fmisid)delete args.place;
+  Object.entries(args).forEach(([k,v])=>{if(v!==undefined&&v!==null)u.searchParams.set(k,v);});
   return u.toString();
 }
 function parseTimeValuePairs(xmlText){
   const xml=new DOMParser().parseFromString(xmlText,"application/xml");
   if(xml.querySelector("parsererror"))throw new Error("FMI palautti virheellisen XML-vastauksen.");
+  const exceptionText=[...xml.getElementsByTagNameNS("*","ExceptionText")].map(n=>n.textContent.trim()).filter(Boolean);
+  if(exceptionText.length)throw new Error("FMI: "+exceptionText.join("; "));
   const output={};
   for(const member of [...xml.getElementsByTagNameNS("*","member")]){
     const prop=member.getElementsByTagNameNS("*","observedProperty")[0];
-    const href=(prop?.getAttribute("href")||"")+" "+(prop?.textContent||"");
+    // FMI puts the observed-property URL in the namespaced xlink:href
+    // attribute. getAttribute("href") silently returns null for xlink:href,
+    // which previously caused every temperature and snow series to be skipped.
+    const href=(prop?.getAttributeNS("http://www.w3.org/1999/xlink","href")||
+      prop?.getAttribute("xlink:href")||prop?.getAttribute("href")||"")+" "+(prop?.textContent||"");
     const key=href.match(/temperature|t2m/i)?"temperature":
       href.match(/snow_aws|snowdepth|(?:[?&]param=|\/|^)snow(?:[&#/ ]|$)/i)?"snowdepth":
       href.match(/precipitation/i)?"precipitation":
@@ -509,8 +519,8 @@ function parseTimeValuePairs(xmlText){
       href.match(/windspeed/i)?"wind":null;
     if(!key)continue;
     const points=[...member.getElementsByTagNameNS("*","MeasurementTVP")].map(node=>({
-      time:node.getElementsByTagNameNS("*","time")[0]?.textContent,
-      value:Number(node.getElementsByTagNameNS("*","value")[0]?.textContent)
+      time:node.getElementsByTagNameNS("*","time")[0]?.textContent?.trim(),
+      value:Number(node.getElementsByTagNameNS("*","value")[0]?.textContent?.trim())
     })).filter(x=>x.time&&Number.isFinite(x.value));
     if(points.length){
       output[key]??=[];
