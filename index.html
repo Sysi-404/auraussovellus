@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">\n<title>Auraus- ja hiekoitusappi – Vantaa &amp; Riihimäki</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --ok: #10b981;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 16px;
+  }
+  .container {
+    max-width: 820px;
+    margin: 0 auto;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--card-border);
+    margin-bottom: 18px;
+  }
+  h1 {
+    font-size: 1.35rem;
+    font-weight: 700;
+  }
+  .subtitle {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .city-tabs {
+    display: flex;
+    gap: 8px;
+  }
+  .tab-btn {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--card-border);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tab-btn.active {
+    background: var(--accent);
+    color: #0f172a;
+    border-color: var(--accent);
+  }
+  .alarm-panel {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .alarm-panel.triggered {
+    border-color: var(--danger);
+    background: rgba(239, 68, 68, 0.12);
+  }
+  .alarm-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .alarm-title {
+    font-weight: 700;
+    font-size: 0.98rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .alarm-desc {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .alarm-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-secondary {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-secondary:hover {
+    border-color: var(--accent);
+  }
+  .btn-danger {
+    background: var(--danger);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .snow-sim {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.85rem;
+  }
+  .snow-sim input[type="number"] {
+    width: 68px;
+    padding: 6px 8px;
+  }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 14px;
+  }
+  .card-label {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .card-val {
+    font-size: 1.3rem;
+    font-weight: 700;
+  }
+  .card-sub {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .station-map-card { margin-bottom: 20px; }
+  .station-map-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .station-map-layout { display: grid; grid-template-columns: minmax(190px, 0.8fr) minmax(0, 1.2fr); gap: 14px; margin-top: 14px; }
+  .finland-map-wrap { min-width: 0; background: #111d32; border: 1px solid var(--card-border); border-radius: 10px; padding: 8px; }
+  .finland-map { display: block; width: 100%; height: 330px; }
+  .finland-outline { fill: #263d58; stroke: #52718d; stroke-width: 2; stroke-linejoin: round; }
+  .station-marker { cursor: pointer; }
+  .station-marker circle { fill: var(--accent); stroke: #e0f2fe; stroke-width: 1.5; }
+  .station-marker.selected circle { fill: var(--warn); stroke: #fff7ed; stroke-width: 2.5; }
+  .station-map-legend { color: var(--muted); font-size: 0.75rem; padding: 4px 2px 0; }
+  .station-map-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); margin-right: 4px; }
+  .station-map-current { margin-top: 12px; }
+  .station-map-details { min-width: 0; background: #111d32; border: 1px solid var(--card-border); border-radius: 10px; padding: 12px; }
+  .station-selected-name { font-weight: 700; }
+  .station-selected-depth { font-weight: 800; font-size: 1.6rem; margin: 4px 0; }
+  .station-list-details { margin-top: 12px; }
+  .station-list-details summary { color: var(--accent); cursor: pointer; font-weight: 600; }
+  .station-readings-list { display: grid; gap: 6px; max-height: 260px; overflow-y: auto; margin-top: 8px; }
+  .station-reading { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; background: var(--card); color: var(--text); border: 1px solid var(--card-border); border-radius: 7px; padding: 7px 9px; cursor: pointer; }
+  .station-reading strong { white-space: nowrap; }
+  .station-map-note { display: block; margin-top: 10px; }
+  @media (max-width: 560px) {
+    .station-map-layout { grid-template-columns: 1fr; }
+    .finland-map { height: 300px; }
+  }
+  .badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+  .badge-warn { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+  .badge-danger { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); }
+  .badge-ok { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+
+  h2 {
+    font-size: 1.05rem;
+    margin: 20px 0 10px;
+    color: var(--accent);
+  }
+  .table-wrap {
+    overflow-x: auto;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    text-align: left;
+  }
+  th, td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--card-border);
+  }
+  th {
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+  }
+  tr:last-child td { border-bottom: none; }
+  input, select {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.9rem;
+  }
+  input[type="text"] { flex: 1; min-width: 180px; }
+  .action-btn {
+    background: var(--ok);
+    color: #0f172a;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  footer {
+    margin-top: 24px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Auraus- ja hiekoitusappi</h1>
+      <div class="subtitle">Kunnossapidon sääseuranta • FMI:n reaaliaikaiset mittaukset</div>
+    </div>
+    <div class="city-tabs">
+      <button class="tab-btn active" id="btn-vantaa" onclick="selectCity('vantaa')">Vantaa</button>
+      <button class="tab-btn" id="btn-riihimaki" onclick="selectCity('riihimaki')">Riihimäki</button>
+    </div>
+  </header>
+
+
+  <nav class="city-tabs" style="margin:0 0 16px;flex-wrap:wrap;">
+    <button class="tab-btn active" id="tab-weather" onclick="showAppTab('weather')">Sää</button>
+    <button class="tab-btn" id="tab-alerts" onclick="showAppTab('alerts')">Hälytys-asetukset</button>
+  </nav>
+  <section id="weather-view">
+
+  <section class="card" style="margin-bottom:18px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+      <div>
+        <h2 style="margin:0;">Live-hälytykset</h2>
+        <div class="card-sub" id="alert-runtime-status">Ilmoitukset eivät ole vielä käytössä.</div>
+      </div>
+      <button class="btn-secondary" onclick="requestNotificationPermission()">Salli selaimen ilmoitukset</button>
+    </div>
+    <div class="card-sub" style="margin-top:8px;">Tarkistaa FMI:n mittaukset 2 minuutin välein tämän sivun ollessa aktiivisena. Taustalla oleva selain voi hidastaa tarkistuksia. Yksi ilmoitus per hälytysjakso; mykistysajan voi asettaa hälytysasetuksista.</div>
+  </section>
+  <div class="summary-grid" id="summary-cards"></div>
+
+  <section class="card" id="live-weather-card" style="margin-bottom:20px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+      <h2 style="margin:0;">Ilmatieteen laitoksen mittaukset</h2>
+      <button class="btn-secondary" onclick="refreshLiveWeather()">Päivitä nyt</button>
+    </div>
+    <div id="live-weather-status" class="card-sub" style="margin-top:8px;">Haetaan Ilmatieteen laitoksen mittauksia…</div>
+    <div class="summary-grid" style="margin:12px 0 0;">
+      <div class="card">
+        <div class="card-label">Mitattu lämpötila</div>
+        <div class="card-val" id="live-temp">—</div>
+        <div class="card-sub" id="live-temp-time">Ei mittausta</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Mitattu lumensyvyys</div>
+        <div class="card-val" id="live-snow">—</div>
+        <div class="card-sub" id="live-snow-time">Ei mittausta</div>
+      </div>
+    </div>
+    <div class="card-sub" style="margin-top:8px;">
+      Päivitys 15 minuutin välein sovelluksen ollessa auki. Näyttää FMI:n lähimmän valitun paikan mittausaseman havaintoja, ei koko kaupungin keskiarvoa.
+    </div>
+  </section>
+
+
+
+
+  <h2>Tuntikohtainen kunnossapitoennuste (La–Su)</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Aika</th>
+          <th>Lämpötila</th>
+          <th>Sade / Olomuoto</th>
+          <th>Uusi lumi</th>
+          <th>Liukkausriski</th>
+          <th>Toimenpidesuositus</th>
+        </tr>
+      </thead>
+      <tbody id="hourly-body"></tbody>
+    </table>
+  </div>
+
+  <h2>Pitkän ajan näkymä (20.12.–30.12.)</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Jakso</th>
+          <th>Lämpötila</th>
+          <th>Ennuste &amp; Kunnossapitotarve</th>
+        </tr>
+      </thead>
+      <tbody id="long-body"></tbody>
+    </table>
+  </div>
+
+
+  </section>
+  <section id="alerts-view" style="display:none;">
+    <div class="card">
+      <h2 style="margin-top:0;">Hälytys-asetukset</h2>
+      <p class="card-sub">Asetukset tallennetaan tähän selaimeen erikseen kummallekin kaupungille.</p>
+      <div class="city-tabs" style="margin:12px 0;">
+        <button class="tab-btn active" id="alert-city-vantaa" onclick="selectAlertCity('vantaa')">Vantaa</button>
+        <button class="tab-btn" id="alert-city-riihimaki" onclick="selectAlertCity('riihimaki')">Riihimäki</button>
+      </div>
+      <div class="card" style="margin-bottom:12px;">
+        <div class="card-label">Lumikertymän hälytysraja</div>
+        <div class="card-val"><span id="snow-threshold-value">3.0</span> cm</div>
+        <input id="snow-threshold" type="range" min="0.5" max="20" step="0.5" value="3" style="width:100%;" oninput="updateThresholdLabels()" onchange="saveAlertSettings()">
+      </div>
+      <div class="card" style="margin-bottom:12px;">
+        <div class="card-label">Liukkausriski (1–5)</div>
+        <div class="card-val"><span id="risk-threshold-value">3</span> / 5</div>
+        <input id="risk-threshold" type="range" min="1" max="5" step="1" value="3" style="width:100%;" oninput="updateThresholdLabels()" onchange="saveAlertSettings()">
+      </div>
+      <div class="card" style="margin-bottom:12px;">
+        <div class="card-label">Tienpinnan lämpötilan hälytysraja</div>
+        <div class="card-val"><span id="surface-threshold-value">0</span> °C</div>
+        <input id="surface-threshold" type="range" min="-10" max="5" step="0.5" value="0" style="width:100%;" oninput="updateThresholdLabels()" onchange="saveAlertSettings()">
+        <p class="card-sub">Oletus 0 °C. Hälytysraja tallentuu erikseen kummallekin kaupungille.</p>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;margin:12px 0;"><input id="alerts-enabled" type="checkbox" checked onchange="saveAlertSettings()"> Ilmoitukset käytössä</label>
+      <div class="card" style="margin:12px 0;">
+        <div class="card-label">Mykistysaika hälytyksen jälkeen</div>
+        <p class="card-sub">Hälytys näytetään kerran. Sen jälkeen uudet ilmoitukset vaimennetaan valituksi ajaksi.</p>
+        <select id="mute-minutes" onchange="saveAlertSettings()" style="width:100%;margin-top:8px;">
+          <option value="15">15 minuuttia</option>
+          <option value="30">30 minuuttia</option>
+          <option value="60" selected>1 tunti (oletus)</option>
+          <option value="120">2 tuntia</option>
+          <option value="240">4 tuntia</option>
+          <option value="480">8 tuntia</option>
+          <option value="720">12 tuntia</option>
+          <option value="1440">24 tuntia</option>
+        </select>
+      </div>
+      <div id="settings-save-status" class="card-sub">Oletukset: lumensyvyys 3 cm, liukkausriski 3/5, tienpinta 0 °C.</div>
+      <button class="btn-secondary" onclick="requestNotificationPermission()">Salli ilmoitukset</button>
+    </div>
+  </section>
+
+  <footer>
+    Mittaushavainnot: Ilmatieteen laitos (FMI). Päivitys 10 minuutin välein sovelluksen ollessa käytössä. Ennustetaulukot ovat erillistä ennustedataa.
+  </footer>
+</div>
+
+<script>
+
+const CITY = {
+  vantaa: {name:"Vantaa", place:"Vantaa"},
+  riihimaki: {name:"Riihimäki", fmisid:"101130"}
+};
+const FMI_BASE = "https://opendata.fmi.fi/wfs";
+const POLL_MS = 2 * 60 * 1000;
+let currentCity = "vantaa";
+let alertCity = "vantaa";
+let latest = {};
+let stationData = [];
+let pollTimer = null;
+const DEFAULT_SETTINGS = {
+  snowCm:3, risk:3, surfaceTemp:0, enabled:true, muteMinutes:60
+};
+let alertSettings = loadAllSettings();
+
+function loadAllSettings() {
+  const saved = JSON.parse(localStorage.getItem("auraus-alert-settings") || "{}");
+  return {
+    vantaa:{...DEFAULT_SETTINGS,...(saved.vantaa||{})},
+    riihimaki:{...DEFAULT_SETTINGS,...(saved.riihimaki||{})}
+  };
+}
+function persistSettings() {
+  localStorage.setItem("auraus-alert-settings", JSON.stringify(alertSettings));
+}
+function showAppTab(tab) {
+  document.getElementById("weather-view").style.display = tab==="weather" ? "block":"none";
+  document.getElementById("alerts-view").style.display = tab==="alerts" ? "block":"none";
+  document.getElementById("tab-weather").classList.toggle("active",tab==="weather");
+  document.getElementById("tab-alerts").classList.toggle("active",tab==="alerts");
+  if(tab==="alerts") loadAlertSettings();
+}
+function selectCity(city) {
+  currentCity=city;
+  document.getElementById("btn-vantaa").classList.toggle("active",city==="vantaa");
+  document.getElementById("btn-riihimaki").classList.toggle("active",city==="riihimaki");
+  renderLatest();
+  refreshLiveWeather();
+}
+function selectAlertCity(city) {
+  alertCity=city;
+  document.getElementById("alert-city-vantaa").classList.toggle("active",city==="vantaa");
+  document.getElementById("alert-city-riihimaki").classList.toggle("active",city==="riihimaki");
+  loadAlertSettings();
+}
+function loadAlertSettings() {
+  const s=alertSettings[alertCity];
+  document.getElementById("snow-threshold").value=s.snowCm;
+  document.getElementById("risk-threshold").value=s.risk;
+  document.getElementById("surface-threshold").value=s.surfaceTemp;
+  document.getElementById("alerts-enabled").checked=s.enabled;
+  document.getElementById("mute-minutes").value=s.muteMinutes;
+  updateThresholdLabels();
+}
+function updateThresholdLabels() {
+  document.getElementById("snow-threshold-value").textContent=Number(document.getElementById("snow-threshold").value).toFixed(1);
+  document.getElementById("risk-threshold-value").textContent=document.getElementById("risk-threshold").value;
+  document.getElementById("surface-threshold-value").textContent=document.getElementById("surface-threshold").value;
+}
+function saveAlertSettings() {
+  alertSettings[alertCity]={
+    snowCm:Number(document.getElementById("snow-threshold").value),
+    risk:Number(document.getElementById("risk-threshold").value),
+    surfaceTemp:Number(document.getElementById("surface-threshold").value),
+    enabled:document.getElementById("alerts-enabled").checked,
+    muteMinutes:Number(document.getElementById("mute-minutes").value)
+  };
+  persistSettings();
+  document.getElementById("settings-save-status").textContent="Tallennettu tämän selaimen asetuksiin.";
+}
+async function requestNotificationPermission() {
+  if(!("Notification" in window)) {
+    setStatus("Tämä selain ei tue ilmoituksia."); return;
+  }
+  if(!("serviceWorker" in navigator)) {
+    setStatus("Selain ei tue taustailmoituksia."); return;
+  }
+  try {
+    const permission=await Notification.requestPermission();
+    setStatus(permission==="granted" ? "Ilmoitukset sallittu tässä selaimessa." : "Ilmoituslupaa ei myönnetty.");
+    updateRuntimeStatus();
+  } catch(e) { setStatus("Ilmoitusluvan pyytäminen epäonnistui."); }
+}
+function setStatus(message) {
+  const el=document.getElementById("settings-save-status");
+  if(el) el.textContent=message;
+}
+function updateRuntimeStatus() {
+  const el=document.getElementById("alert-runtime-status");
+  if(!el) return;
+  if(!("Notification" in window)) el.textContent="Tämä selain ei tue ilmoituksia.";
+  else if(Notification.permission==="granted") el.textContent="Selaimen ilmoitukset sallittu. Tarkistus 2 minuutin välein sivun ollessa auki.";
+  else el.textContent="Salli ilmoitukset yllä olevasta painikkeesta.";
+}
+function fmiUrl(city) {
+  const now=new Date();
+  const end=new Date(Math.floor(now.getTime()/3600000)*3600000);
+  const start=new Date(end.getTime()-24*3600000);
+  const p=new URLSearchParams({
+    service:"WFS",version:"2.0.0",request:"getFeature",
+    storedquery_id:"fmi::observations::weather::timevaluepair",
+    parameters:"t2m,snow_aws",timestep:"60",
+    starttime:start.toISOString().replace(".000",""),
+    endtime:end.toISOString().replace(".000","")
+  });
+  if(CITY[city].fmisid) p.set("fmisid",CITY[city].fmisid);
+  else p.set("place",CITY[city].place);
+  return FMI_BASE+"?"+p.toString();
+}
+function parseFmi(xmlText) {
+  const xml=new DOMParser().parseFromString(xmlText,"application/xml");
+  if(xml.querySelector("parsererror")) throw new Error("FMI palautti virheellisen XML-vastauksen.");
+  const out={};
+  const members=[...xml.getElementsByTagNameNS("*","member")];
+  for(const member of members) {
+    const prop=member.getElementsByTagNameNS("*","observedProperty")[0];
+    const href=prop?.getAttribute("href") || prop?.textContent || "";
+    const key=/t2m|temperature/i.test(href) ? "temperature" : /snow_aws|snowdepth/i.test(href) ? "snowdepth" : null;
+    if(!key) continue;
+    const points=[...member.getElementsByTagNameNS("*","MeasurementTVP")].map(t=>{
+      const time=t.getElementsByTagNameNS("*","time")[0]?.textContent;
+      const value=Number(t.getElementsByTagNameNS("*","value")[0]?.textContent);
+      return {time,value};
+    }).filter(x=>x.time && Number.isFinite(x.value)).sort((a,b)=>Date.parse(b.time)-Date.parse(a.time));
+    if(points.length && (!out[key] || Date.parse(points[0].time)>Date.parse(out[key].time))) out[key]=points[0];
+  }
+  return out;
+}
+async function fetchCityObservations(city) {
+  const response=await fetch(fmiUrl(city),{cache:"no-store"});
+  if(!response.ok) throw new Error("FMI HTTP "+response.status);
+  const observations=parseFmi(await response.text());
+  if(!Object.keys(observations).length) throw new Error("FMI ei palauttanut mittaushavaintoja.");
+  latest[city]={observations,retrievedAt:new Date().toISOString()};
+  await evaluateAlerts(city,observations);
+  return observations;
+}
+async function refreshLiveWeather() {
+  const status=document.getElementById("live-weather-status");
+  if(status) status.textContent="Haetaan uusimpia FMI-mittauksia Vantaalle ja Riihimäelle…";
+  try {
+    const cities=await Promise.allSettled(["vantaa","riihimaki"].map(fetchCityObservations));
+    renderLatest();
+    const failures=cities.filter(x=>x.status==="rejected");
+    if(failures.length===2) throw failures[0].reason;
+    if(status && failures.length) status.textContent="Päivitetty osittain. Toisen kaupungin mittaus ei juuri nyt vastannut.";
+  } catch(e) {
+    if(status) status.textContent="Mittauksia ei saatu haettua. "+(e.message||"Tarkista verkkoyhteys tai FMI-yhteyden saatavuus selaimessa.");
+  }
+}
+function renderLatest() {
+  const data=latest[currentCity];
+  const status=document.getElementById("live-weather-status");
+  const temp=document.getElementById("live-temp");
+  const snow=document.getElementById("live-snow");
+  const tempTime=document.getElementById("live-temp-time");
+  const snowTime=document.getElementById("live-snow-time");
+  if(!data) {
+    if(status) status.textContent="Odotetaan FMI-mittauksia…";
+    return;
+  }
+  const t=data.observations.temperature, s=data.observations.snowdepth;
+  temp.textContent=t ? t.value.toFixed(1).replace(".",",")+" °C" : "Ei saatavilla";
+  snow.textContent=s ? s.value.toFixed(0)+" cm" : "Ei saatavilla";
+  tempTime.textContent=t ? "Havainto "+new Date(t.time).toLocaleString("fi-FI") : "Ei lämpötilahavaintoa";
+  snowTime.textContent=s ? "Havainto "+new Date(s.time).toLocaleString("fi-FI") : "Ei lumensyvyyshavaintoa";
+  status.textContent="Päivitetty "+new Date(data.retrievedAt).toLocaleTimeString("fi-FI")+" · FMI · "+CITY[currentCity].name;
+  const cards=document.getElementById("summary-cards");
+  if(cards) cards.innerHTML=`
+    <div class="card"><div class="card-label">Mitattu lämpötila</div><div class="card-val">${t ? t.value.toFixed(1).replace(".",",")+" °C" : "—"}</div><div class="card-sub">FMI:n havainto</div></div>
+    <div class="card"><div class="card-label">Lumensyvyys</div><div class="card-val">${s ? s.value.toFixed(1).replace(".",",")+" cm" : "—"}</div><div class="card-sub">FMI:n havainto, ei uusi lumisade</div></div>
+    <div class="card"><div class="card-label">Lumihälytyksen raja</div><div class="card-val">${alertSettings[currentCity].snowCm.toFixed(1).replace(".",",")} cm</div><div class="card-sub">Kaupungin oma asetus</div></div>
+    <div class="card"><div class="card-label">Ilmoitukset</div><div class="card-val">${alertSettings[currentCity].enabled ? "Käytössä" : "Pois"}</div><div class="card-sub">Mykistys ${formatMute(alertSettings[currentCity].muteMinutes)}</div></div>`;
+}
+function dbOpen() {
+  return new Promise((resolve,reject)=>{
+    const req=indexedDB.open("auraus-web-state",1);
+    req.onupgradeneeded=()=>req.result.createObjectStore("state");
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(req.error);
+  });
+}
+async function dbGet(key) {
+  const db=await dbOpen();
+  return new Promise(resolve=>{
+    const tx=db.transaction("state","readonly");
+    const req=tx.objectStore("state").get(key);
+    req.onsuccess=()=>resolve(req.result||0);
+    req.onerror=()=>resolve(0);
+  });
+}
+async function dbSet(key,value) {
+  const db=await dbOpen();
+  return new Promise(resolve=>{
+    const tx=db.transaction("state","readwrite");
+    tx.objectStore("state").put(value,key);
+    tx.oncomplete=()=>resolve();
+    tx.onerror=()=>resolve();
+  });
+}
+async function evaluateAlerts(city,obs) {
+  const cfg=alertSettings[city];
+  if(!cfg.enabled || Notification.permission!=="granted" || !("serviceWorker" in navigator)) return;
+  const snow=obs.snowdepth;
+  if(!snow) return;
+  const above=snow.value>=cfg.snowCm;
+  const activeKey=city+":snow-active";
+  const active=await dbGet(activeKey);
+  if(above && !active) {
+    const mutedUntil=await dbGet(city+":muted-until");
+    if(Date.now()>=mutedUntil) {
+      const reg=await navigator.serviceWorker.ready;
+      await reg.showNotification("Aurausappi – lumihälytys",{
+        body:`${CITY[city].name}: mitattu lumensyvyys ${snow.value.toFixed(1)} cm (raja ${cfg.snowCm} cm).`,
+        icon:"assets/icon-192.png",badge:"assets/icon-192.png",tag:"snow-"+city,
+        renotify:false,requireInteraction:true,
+        actions:[{action:"mute",title:`Mykistä ${formatMute(cfg.muteMinutes)}`}],
+        data:{city,muteMinutes:cfg.muteMinutes}
+      });
+    }
+  }
+  await dbSet(activeKey,above);
+}
+function formatMute(minutes) {
+  return minutes>=60 && minutes%60===0 ? (minutes/60)+" h" : minutes+" min";
+}
+function initApp() {
+  renderLatest();
+  loadAlertSettings();
+  updateRuntimeStatus();
+  if("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").then(()=>updateRuntimeStatus()).catch(()=>setStatus("Service workerin rekisteröinti epäonnistui."));
+  }
+  refreshLiveWeather();
+  pollTimer=setInterval(()=>{if(document.visibilityState==="visible") refreshLiveWeather();},POLL_MS);
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible") refreshLiveWeather();});
+}
+window.addEventListener("load",initApp);
+
+</script>
+</body>
+</html>
