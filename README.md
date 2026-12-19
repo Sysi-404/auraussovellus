@@ -33,3 +33,11 @@ Commit and push the contents of this folder to the `main` branch of `auraussovel
 
 ## Secure Foreca backend
 See [`cloudflare-foreca/README.md`](cloudflare-foreca/README.md) for Cloudflare Worker + KV + 15-minute Cron setup. The deployed Worker URL is already configured in `index.html` as `https://auraus-foreca.miikkokalevi.workers.dev`. The Foreca key belongs only in Cloudflare Worker Secrets.
+
+
+## v5 fixes
+- City selection now refreshes every city-dependent section. Removed a call to a nonexistent `renderLatest()` function that stopped the click handler before requests were started.
+- Added sequence protection so a slow response for the previously selected city cannot overwrite the newly selected city's readings.
+- Added the missing `refreshLiveWeather()` handler used by the manual refresh button.
+- FMI air temperature (`t2m`) and automatic snow depth (`snow_aws`) are queried independently, with a larger nearby-station search for snow depth. A station without a snow sensor no longer prevents temperature from appearing.
+- Service-worker cache version bumped to v5 so the updated page assets replace older cached assets.
