@@ -391,8 +391,8 @@
 <script>
 
 const CITY = {
-  vantaa:{name:"Vantaa",place:"vantaa",lat:60.2934,lon:25.0378},
-  riihimaki:{name:"Riihimäki",place:"riihimaki",lat:60.7372,lon:24.7771}
+  vantaa:{name:"Vantaa",place:"Vantaa",lat:60.2934,lon:25.0378},
+  riihimaki:{name:"Riihimäki",place:"Riihimäki",lat:60.7372,lon:24.7771}
 };
 const FMI="https://opendata.fmi.fi/wfs";
 const DIGITRAFFIC="https://tie.digitraffic.fi/api/weather/v1";
@@ -519,13 +519,9 @@ function haversineKm(lat1,lon1,lat2,lon2){
 }
 async function fetchDigitraffic(city){
   const headers={"Digitraffic-User":"auraussovellus-personal-web"};
-  const [stationsRes,dataRes,sensorsRes]=await Promise.all([
-    fetch(DIGITRAFFIC+"/stations",{headers,cache:"no-store"}),
-    fetch(DIGITRAFFIC+"/stations/data",{headers,cache:"no-store"}),
-    fetch(DIGITRAFFIC+"/sensors",{headers,cache:"force-cache"})
-  ]);
-  if(!stationsRes.ok||!dataRes.ok)throw new Error("Digitraffic-tiesääasemien haku epäonnistui.");
-  const stations=await stationsRes.json(),data=await dataRes.json();
+  const stationsRes=await fetch(DIGITRAFFIC+"/stations",{headers,cache:"no-store"});
+  if(!stationsRes.ok)throw new Error("Digitraffic-asemahaku HTTP "+stationsRes.status);
+  const stations=await stationsRes.json();
   const features=stations.features||[];
   const cityInfo=CITY[city];
   const nearest=features.map(f=>{
@@ -535,17 +531,22 @@ async function fetchDigitraffic(city){
    .sort((a,b)=>a.distanceKm-b.distanceKm)[0];
   if(!nearest)throw new Error("Lähintä toiminnassa olevaa tiesääasemaa ei löytynyt.");
   const stationId=nearest.properties.id;
-  const records=data.roadWeatherStations||data.features||[];
-  const record=records.find(x=>Number(x.id||x.stationId||x.properties?.id)===Number(stationId))||null;
-  const sensors=await sensorsRes.json().catch(()=>({sensors:[]}));
+  // Fetch the selected station directly. Comparing station IDs numerically breaks
+  // for IDs such as "kt50", which are alphanumeric.
+  const dataRes=await fetch(DIGITRAFFIC+"/stations/"+encodeURIComponent(stationId)+"/data",{headers,cache:"no-store"});
+  if(!dataRes.ok)throw new Error("Digitraffic-aseman mittausdata HTTP "+dataRes.status);
+  const record=await dataRes.json();
+  const sensorsRes=await fetch(DIGITRAFFIC+"/sensors",{headers,cache:"force-cache"});
+  const sensors=sensorsRes.ok?await sensorsRes.json():{sensors:[]};
   return {station:nearest,record,sensors};
 }
 function renderRoadWeather(city,road){
   const status=document.getElementById("road-weather-status"),cards=document.getElementById("road-weather-cards");
   if(!road){status.textContent="Tiesääasematietoa ei saatavilla.";return;}
   const props=road.station.properties,record=road.record;
-  const values=record?.sensorValues||record?.properties?.sensorValues||[];
-  const label=v=>v.sensorNameFi||v.nameFi||v.sensorName||v.name||("Anturi "+(v.id??""));
+  const values=record?.sensorValues||record?.properties?.sensorValues||record?.data?.sensorValues||[];
+  const sensorList=road.sensors?.sensors||road.sensors?.features||[];
+  const label=v=>v.sensorNameFi||v.nameFi||v.sensorName||v.name||sensorList.find(x=>String(x.id)===String(v.sensorId??v.id))?.nameFi||sensorList.find(x=>String(x.id)===String(v.sensorId??v.id))?.name||("Anturi "+(v.sensorId??v.id??""));
   const value=v=>v.sensorValue??v.value;
   const wanted=values.filter(v=>/pinta|tie|vesi|sade|ilma|lumi|kitka|jää/i.test(label(v)));
   cards.innerHTML=wanted.slice(0,8).map(v=>`<div class="card"><div class="card-label">${escapeHtml(label(v))}</div><div class="card-val">${Number.isFinite(Number(value(v)))?Number(value(v)).toLocaleString("fi-FI",{maximumFractionDigits:1}):"—"}</div><div class="card-sub">${escapeHtml(v.unit||"")}</div></div>`).join("")||'<div class="card-sub">Aseman mittausarvot eivät juuri nyt olleet saatavilla.</div>';
