@@ -384,7 +384,7 @@
   </section>
 
   <footer>
-    Lähteet: Ilmatieteen laitos (FMI) ja Fintraffic Digitraffic. Ennusteet ja mittaukset näytetään lähteen ja havaintoajan kanssa.
+    Lähteet: Foreca, Ilmatieteen laitos (FMI) ja Fintraffic Digitraffic. Ennusteet ja mittaukset näytetään lähteen ja havaintoajan kanssa.
   </footer>
 </div>
 
@@ -396,6 +396,7 @@ const CITY = {
 };
 const FMI="https://opendata.fmi.fi/wfs";
 const DIGITRAFFIC="https://tie.digitraffic.fi/api/weather/v1";
+const FORECA_WORKER_URL="https://auraus-foreca.miikkokalevi.workers.dev";
 const POLL_MS=2*60*1000;
 let currentCity="vantaa",alertCity="vantaa",latest={},pollTimer=null;
 const DEFAULT_SETTINGS={snowCm:3,risk:3,surfaceTemp:0,enabled:true,muteMinutes:60};
@@ -607,6 +608,32 @@ async function evaluateAlerts(city,obs){
   await dbSet(city+":snow-active",above);
 }
 function formatMute(m){return m>=60&&m%60===0?(m/60)+" h":m+" min";}
+
+async function fetchForecaCached(city){
+  const res=await fetch(`${FORECA_WORKER_URL}/api/foreca?city=${encodeURIComponent(city)}`,{cache:"no-store"});
+  if(!res.ok)throw new Error(`Foreca-välimuisti HTTP ${res.status}`);
+  return res.json();
+}
+function renderForecaForecast(snapshot){
+  const body=document.getElementById("hourly-body");
+  if(!body)return;
+  const rows=(snapshot.forecast||[]).slice(0,24).map(hour=>{
+    const time=hour.time?new Date(hour.time).toLocaleString("fi-FI",{weekday:"short",hour:"2-digit",minute:"2-digit"}):"—";
+    const temp=Number.isFinite(Number(hour.temperature))?Number(hour.temperature).toFixed(1)+" °C":"—";
+    const precip=Number.isFinite(Number(hour.precipAccum))?Number(hour.precipAccum).toFixed(1)+" mm":"—";
+    const probability=Number.isFinite(Number(hour.precipProb))?Number(hour.precipProb)+" %":"—";
+    const symbol=hour.symbolPhrase||hour.symbol||"—";
+    const snow="Ei saatavilla";
+    const risk=(Number(hour.temperature)<=1&&Number(hour.precipAccum)>0)?"Mahdollinen liukkaus":"Ei määritetty";
+    const advice=(Number(hour.temperature)<=1&&Number(hour.precipAccum)>0)?"Tarkista tiesääaseman olosuhteet":"Seuraa ennustetta";
+    return `<tr><td>${time}</td><td>${temp}</td><td>${escapeHtml(symbol)} · ${precip} (${probability})</td><td>${snow}</td><td>${risk}</td><td>${advice}</td></tr>`;
+  });
+  body.innerHTML=rows.join("")||'<tr><td colspan="6">Foreca ei palauttanut tuntiennustetta.</td></tr>';
+  const status=document.getElementById("live-weather-status");
+  const forecaUpdated=snapshot.updatedAt||snapshot.updated||null;
+  if(status)status.textContent+=forecaUpdated?` · Foreca päivitetty ${new Date(forecaUpdated).toLocaleString("fi-FI")}`:" · Foreca-ennuste vastaanotettu";
+}
+
 async function refreshAllWeather(){
   const status=document.getElementById("live-weather-status");
   if(status)status.textContent="Haetaan FMI:n havaintoja Vantaalle ja Riihimäelle…";
@@ -625,11 +652,12 @@ async function refreshAllWeather(){
     document.getElementById("live-snow-time").textContent=s?"Havainto "+new Date(s.time).toLocaleString("fi-FI"):"Ei mittausta";
     if(status)status.textContent="FMI-havainnot päivitetty "+new Date().toLocaleTimeString("fi-FI");
   }else if(status)status.textContent="FMI-mittaukset: "+selectedObs.reason.message;
-  const results=await Promise.allSettled([fetchFmiForecast(city),fetchDigitraffic(city)]);
-  if(results[0].status==="fulfilled")renderForecast(results[0].value);
-  else document.getElementById("hourly-body").innerHTML=`<tr><td colspan="6">FMI:n tuntiennustetta ei saatu: ${escapeHtml(results[0].reason.message)}</td></tr>`;
-  if(results[1].status==="fulfilled")renderRoadWeather(city,results[1].value);
-  else document.getElementById("road-weather-status").textContent="Digitraffic: "+results[1].reason.message;
+  const results=await Promise.allSettled([fetchForecaCached(city),fetchFmiForecast(city),fetchDigitraffic(city)]);
+  if(results[0].status==="fulfilled")renderForecaForecast(results[0].value);
+  else if(results[1].status==="fulfilled")renderForecast(results[1].value);
+  else document.getElementById("hourly-body").innerHTML=`<tr><td colspan="6">Foreca/FMI:n tuntiennustetta ei saatu.</td></tr>`;
+  if(results[2].status==="fulfilled")renderRoadWeather(city,results[2].value);
+  else document.getElementById("road-weather-status").textContent="Digitraffic: "+results[2].reason.message;
   const summary=document.getElementById("summary-cards");
   if(summary&&latest[city]){
     const t=latest[city].temperature,s=latest[city].snowdepth;

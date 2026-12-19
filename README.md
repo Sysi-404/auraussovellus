@@ -19,7 +19,7 @@ Service workers cannot be kept continuously running by a web page.
 ## Weather providers
 - FMI: public WFS stored queries for weather observations and HARMONIE point forecasts. See https://en.ilmatieteenlaitos.fi/open-data-manual-fmi-wfs-services and https://en.ilmatieteenlaitos.fi/open-data-manual-wfs-examples-and-guidelines.
 - Fintraffic Digitraffic: road weather station metadata and current sensor values. See https://www.digitraffic.fi/en/road-traffic/. Current data endpoint is `/api/weather/v1/stations/data`; station metadata endpoint is `/api/weather/v1/stations`. Data is cached around one minute and station measurement updates are near real time.
-- Foreca: not enabled yet. It requires an API key and a server-side proxy; Foreca explicitly advises against calling it directly from browser code because the key is exposed. See https://developer.foreca.com/docs/quickstart.
+- Foreca: enabled through the Cloudflare Worker at `https://auraus-foreca.miikkokalevi.workers.dev`. The browser requests `/api/foreca?city=vantaa` or `/api/foreca?city=riihimaki`; the Foreca API key remains in Cloudflare Worker Secrets and is never included in this website. The Worker caches data in KV and refreshes on its scheduled trigger. See https://developer.foreca.com/docs/quickstart.
 
 ## Data interpretation
 - FMI `t2m` is air temperature, not road-surface temperature.
@@ -29,3 +29,7 @@ Service workers cannot be kept continuously running by a web page.
 
 ## Deploy
 Commit and push the contents of this folder to the `main` branch of `auraussovellus`, then enable GitHub Pages from `main` / root.
+
+
+## Secure Foreca backend
+See [`cloudflare-foreca/README.md`](cloudflare-foreca/README.md) for Cloudflare Worker + KV + 15-minute Cron setup. The deployed Worker URL is already configured in `index.html` as `https://auraus-foreca.miikkokalevi.workers.dev`. The Foreca key belongs only in Cloudflare Worker Secrets.
