@@ -254,6 +254,29 @@
     color: var(--muted);
     text-align: center;
   }
+
+  .snow-counter-panel { margin: 18px 0 20px; }
+  .snow-counter-top { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; }
+  .snow-counter-pill { display:inline-flex; align-items:center; border-radius:999px; padding:5px 10px; font-size:.78rem; font-weight:700; background:rgba(148,163,184,.16); color:var(--muted); }
+  .snow-counter-pill.active { background:rgba(16,185,129,.16); color:#6ee7b7; }
+  .snow-counter-main { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:12px; margin-top:14px; }
+  .snow-counter-value-card { background:#111d32; border:1px solid var(--card-border); border-radius:12px; padding:16px; }
+  .snow-counter-value { font-size:clamp(2rem,8vw,3rem); line-height:1.12; font-weight:800; letter-spacing:-.04em; color:var(--accent); margin:4px 0; }
+  .snow-counter-meta { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .snow-counter-meta .card { padding:12px; min-width:0; }
+  .snow-counter-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:14px; }
+  .snow-counter-button { min-height:54px; padding:12px 14px; border-radius:10px; border:1px solid transparent; font-size:1rem; font-weight:800; cursor:pointer; touch-action:manipulation; }
+  .snow-counter-start { background:var(--ok); color:#052e24; }
+  .snow-counter-stop { background:#7f1d1d; color:#fff; border-color:#991b1b; }
+  .snow-counter-button:disabled { opacity:.42; cursor:not-allowed; }
+  .snow-counter-warning { color:#fbbf24; }
+  @media (max-width:560px) {
+    .snow-counter-main { grid-template-columns:1fr; }
+    .snow-counter-meta { grid-template-columns:1fr 1fr; }
+    .snow-counter-controls { grid-template-columns:1fr; }
+    .snow-counter-button { width:100%; min-height:58px; font-size:1.02rem; }
+  }
+
 </style>
 </head>
 <body>
@@ -309,6 +332,42 @@
     <div class="card-sub" style="margin-top:8px;">
       Päivitys 2 minuutin välein sivun ollessa auki. Näyttää FMI:n lähimmän valitun paikan mittausaseman havaintoja, ei koko kaupungin keskiarvoa.
     </div>
+  </section>
+
+
+  <section class="card snow-counter-panel" id="snow-counter-panel" aria-live="polite">
+    <div class="snow-counter-top">
+      <div>
+        <h2 style="margin:0;">Uuden lumen seuranta</h2>
+        <p class="card-sub" style="margin-top:4px;">Aloita uusi laskenta tästä hetkestä. Uusi aloitus päättää aiemman laskennan ja nollaa lukeman.</p>
+      </div>
+      <span class="snow-counter-pill" id="snow-counter-pill">Ei aktiivinen</span>
+    </div>
+    <div class="snow-counter-main">
+      <div class="snow-counter-value-card">
+        <div class="card-label">Lumensyvyyden kasvu aloituksesta</div>
+        <div class="snow-counter-value" id="snow-counter-amount">— cm</div>
+        <div class="card-sub" id="snow-counter-state">Aloita laskenta, kun haluat seurata uutta lunta.</div>
+      </div>
+      <div class="snow-counter-meta">
+        <div class="card">
+          <div class="card-label">Lähtötaso</div>
+          <div class="card-val" id="snow-counter-baseline">—</div>
+          <div class="card-sub" id="snow-counter-baseline-time">Ei lähtötasoa</div>
+        </div>
+        <div class="card">
+          <div class="card-label">Viimeisin syvyys</div>
+          <div class="card-val" id="snow-counter-latest">—</div>
+          <div class="card-sub" id="snow-counter-latest-time">Ei mittausta</div>
+        </div>
+      </div>
+    </div>
+    <div class="snow-counter-controls">
+      <button class="snow-counter-button snow-counter-start" id="snow-counter-start" onclick="startSnowCounter()">Aloita uusi laskenta</button>
+      <button class="snow-counter-button snow-counter-stop" id="snow-counter-stop" onclick="stopSnowCounter()" disabled>Lopeta laskenta</button>
+    </div>
+    <p class="card-sub" id="snow-counter-detail" style="margin-top:10px;">Taustaseuranta tallentuu Cloudflareen ja jatkuu selaimen sulkemisen jälkeen. Palvelin hakee uuden FMI-lukeman 10 minuutin välein, kun laskenta on käynnissä. Lukema on suurin mitattu lumensyvyyden kasvu lähtötasosta; tuulen kinostus, sulaminen ja lumen tiivistyminen vaikuttavat tulokseen.</p>
+    <p class="card-sub" id="snow-counter-error" style="margin-top:4px;"></p>
   </section>
 
   <section class="card" style="margin-top:16px;">
@@ -404,8 +463,10 @@ const MAX_SNOW_AGE_MS = 30 * 60 * 1000;
 const FMI="https://opendata.fmi.fi/wfs";
 const DIGITRAFFIC="https://tie.digitraffic.fi/api/weather/v1";
 const FORECA_WORKER_URL="https://auraus-foreca.miikokalevi.workers.dev";
+const SNOW_COUNTER_URL=FORECA_WORKER_URL+"/api/snow-counter";
 const POLL_MS=2*60*1000;
 let currentCity="vantaa",alertCity="vantaa",latest={},pollTimer=null,refreshSequence=0;
+let snowCounterPayload=null,snowCounterRequestSequence=0,snowCounterBusy=false,snowCounterActionError="";
 const DEFAULT_SETTINGS={snowCm:3,risk:3,surfaceTemp:0,enabled:true,muteMinutes:60};
 let alertSettings=loadAllSettings();
 
@@ -423,6 +484,8 @@ function showAppTab(tab){
 }
 function selectCity(city){
   currentCity=city;
+  snowCounterPayload=null;
+  snowCounterActionError="";
   document.getElementById("btn-vantaa").classList.toggle("active",city==="vantaa");
   document.getElementById("btn-riihimaki").classList.toggle("active",city==="riihimaki");
   // Refresh every city-dependent section. renderLatest() did not exist and
@@ -688,6 +751,103 @@ async function evaluateAlerts(city,obs){
 }
 function formatMute(m){return m>=60&&m%60===0?(m/60)+" h":m+" min";}
 
+
+function formatCounterCm(value){
+  return Number.isFinite(Number(value))?Number(value).toFixed(1).replace(".",",")+" cm":"—";
+}
+function renderSnowCounter(payload){
+  snowCounterPayload=payload||null;
+  const session=payload?.session||null;
+  const active=!!session?.active;
+  const pill=document.getElementById("snow-counter-pill");
+  const amount=document.getElementById("snow-counter-amount");
+  const state=document.getElementById("snow-counter-state");
+  const baseline=document.getElementById("snow-counter-baseline");
+  const baselineTime=document.getElementById("snow-counter-baseline-time");
+  const latestValue=document.getElementById("snow-counter-latest");
+  const latestTime=document.getElementById("snow-counter-latest-time");
+  const startButton=document.getElementById("snow-counter-start");
+  const stopButton=document.getElementById("snow-counter-stop");
+  const error=document.getElementById("snow-counter-error");
+  if(!pill||!amount||!state)return;
+  pill.textContent=active?"Laskenta käynnissä":session?"Laskenta pysäytetty":"Ei aktiivinen";
+  pill.classList.toggle("active",active);
+  amount.textContent=session?formatCounterCm(session.newSnowCm):"— cm";
+  state.textContent=!session?"Aloita laskenta, kun haluat seurata uutta lunta.":active?"Seuranta jatkuu palvelimella myös silloin, kun selain on suljettu.":"Laskenta on pysäytetty. Viimeinen tulos on tallessa.";
+  baseline.textContent=session?formatCounterCm(session.baselineDepthCm):"—";
+  baselineTime.textContent=session?.baselineObservedAt?"Havainto "+new Date(session.baselineObservedAt).toLocaleString("fi-FI"):"Ei lähtötasoa";
+  latestValue.textContent=session?formatCounterCm(session.latestDepthCm):"—";
+  const age=payload?.sampleAgeMinutes!=null&&Number.isFinite(Number(payload.sampleAgeMinutes))?Math.max(0,Math.round(payload.sampleAgeMinutes)):null;
+  latestTime.textContent=session?.lastSampleAt?new Date(session.lastSampleAt).toLocaleString("fi-FI")+(age!==null?` · ${age} min sitten`:""):"Ei mittausta";
+  startButton.disabled=snowCounterBusy;
+  stopButton.disabled=snowCounterBusy||!active;
+  startButton.textContent=active?"Aloita uusi laskenta (nollaa)":"Aloita uusi laskenta";
+  const parts=[];
+  if(session?.stationName)parts.push(`Asema: ${session.stationName} (${session.stationId})`);
+  if(session?.lastError)parts.push("Viimeisin taustapäivitys epäonnistui: "+session.lastError);
+  if(session?.lastSampleAt&&age!==null&&age>30)parts.push("Viimeisin mittaus on yli 30 minuuttia vanha; laskuri odottaa uutta FMI-havaintoa.");
+  if(session?.startedAt)parts.push("Laskenta aloitettu "+new Date(session.startedAt).toLocaleString("fi-FI"));
+  if(snowCounterActionError)parts.push(snowCounterActionError);
+  error.textContent=parts.join(" · ");
+  error.classList.toggle("snow-counter-warning",!!session?.lastError||(age!==null&&age>30));
+}
+async function refreshSnowCounter(city=currentCity){
+  const requestId=++snowCounterRequestSequence;
+  try{
+    const response=await fetch(`${SNOW_COUNTER_URL}?city=${encodeURIComponent(city)}`,{cache:"no-store"});
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||`Laskurin tila HTTP ${response.status}`);
+    if(requestId===snowCounterRequestSequence&&city===currentCity)renderSnowCounter(data);
+  }catch(error){
+    if(requestId===snowCounterRequestSequence&&city===currentCity){
+      const target=document.getElementById("snow-counter-error");
+      if(target)target.textContent="Laskurin tilaa ei saatu haettua: "+error.message;
+    }
+  }
+}
+async function startSnowCounter(){
+  const city=currentCity;
+  if(snowCounterPayload?.active&&!confirm("Aloitetaanko uusi laskenta? Aiempi laskenta päätetään ja sen lukema nollautuu."))return;
+  snowCounterBusy=true;
+  renderSnowCounter(snowCounterPayload);
+  const status=document.getElementById("snow-counter-state");
+  if(status)status.textContent="Haetaan tuoretta lähtötasoa FMI:ltä…";
+  try{
+    const response=await fetch(`${SNOW_COUNTER_URL}/start?city=${encodeURIComponent(city)}`,{method:"POST",cache:"no-store"});
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||`Laskennan aloitus epäonnistui (HTTP ${response.status})`);
+    snowCounterActionError="";
+    if(city===currentCity)renderSnowCounter(data);
+  }catch(error){
+    snowCounterActionError="Laskentaa ei voitu aloittaa: "+error.message;
+    const target=document.getElementById("snow-counter-error");
+    if(target)target.textContent=snowCounterActionError;
+    if(status)status.textContent="Laskenta ei käynnistynyt. Tarkista FMI:n tuore lumensyvyyshavainto.";
+  }finally{
+    snowCounterBusy=false;
+    if(city===currentCity)await refreshSnowCounter(city);
+  }
+}
+async function stopSnowCounter(){
+  const city=currentCity;
+  snowCounterBusy=true;
+  renderSnowCounter(snowCounterPayload);
+  try{
+    const response=await fetch(`${SNOW_COUNTER_URL}/stop?city=${encodeURIComponent(city)}`,{method:"POST",cache:"no-store"});
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||`Laskennan pysäytys epäonnistui (HTTP ${response.status})`);
+    snowCounterActionError="";
+    if(city===currentCity)renderSnowCounter(data);
+  }catch(error){
+    snowCounterActionError="Laskentaa ei voitu pysäyttää: "+error.message;
+    const target=document.getElementById("snow-counter-error");
+    if(target)target.textContent=snowCounterActionError;
+  }finally{
+    snowCounterBusy=false;
+    if(city===currentCity)await refreshSnowCounter(city);
+  }
+}
+
 async function fetchForecaCached(city){
   const res=await fetch(`${FORECA_WORKER_URL}/api/foreca?city=${encodeURIComponent(city)}`,{cache:"no-store"});
   if(!res.ok)throw new Error(`Foreca-välimuisti HTTP ${res.status}`);
@@ -751,6 +911,7 @@ async function refreshAllWeather(){
   else document.getElementById("hourly-body").innerHTML=`<tr><td colspan="6">${CITY[city].name}: Foreca/FMI:n tuntiennustetta ei saatu.</td></tr>`;
   if(results[2].status==="fulfilled")renderRoadWeather(city,results[2].value);
   else document.getElementById("road-weather-status").textContent=`${CITY[city].name}: Digitraffic – ${results[2].reason?.message||"mittaustietoa ei saatu"}`;
+  await refreshSnowCounter(city);
   const summary=document.getElementById("summary-cards");
   const selected=latest[city];
   if(summary&&selected){

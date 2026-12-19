@@ -52,3 +52,12 @@ See [`cloudflare-foreca/README.md`](cloudflare-foreca/README.md) for Cloudflare 
 ## Version 7 FMI observation parser fix
 
 Version 7 fixes FMI WFS observation parsing. FMI returns the observed-property URL as the namespaced `xlink:href` attribute. The previous parser read only an unqualified `href` attribute and consequently ignored every temperature and snow-depth observation series. The parser now reads `xlink:href`, reports WFS exception messages, and uses station-ID-only requests when an FMISID is selected. The service-worker cache is bumped to `auraus-web-v7`.
+
+
+## Persistent new-snow counter (v8)
+
+The weather page includes a phone-friendly **Uuden lumen seuranta** panel. Choose a city and press **Aloita uusi laskenta** to fetch a fresh FMI `snow_aws` baseline. Starting again replaces/ends the previous counter for that city. **Lopeta laskenta** stops it and preserves the final number.
+
+The counter is stored in the existing Cloudflare KV binding and continues to sample every 10 minutes through a separate Cloudflare Cron Trigger after the browser is closed. Keep the existing Foreca `*/15 * * * *` trigger and add `*/10 * * * *` for snow sampling. See `cloudflare-foreca/README.md` for deployment steps.
+
+The value is the greatest increase in measured ground snow depth since the baseline, not a guaranteed total snowfall amount. Snow settling, drifting and melting can affect it. It only updates when FMI provides a new `snow_aws` observation no more than 30 minutes old. Riihimäki uses nearby Hyvinkää Hyvinkäänkylä station 101130 as a proxy.
