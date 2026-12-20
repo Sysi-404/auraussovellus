@@ -1,1 +1,3 @@
 *.log\n.DS_Store\n.vscode/\n
+# Never commit the VAPID private key supplied separately for Cloudflare.
+VAPID_PRIVATE_JWK-SECRET.txt

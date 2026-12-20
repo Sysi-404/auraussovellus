@@ -308,7 +308,7 @@
       </div>
       <button class="btn-secondary" onclick="requestNotificationPermission()">Salli selaimen ilmoitukset</button>
     </div>
-    <div class="card-sub" style="margin-top:8px;">Tarkistaa FMI:n mittaukset 2 minuutin välein tämän sivun ollessa auki. Yksi ilmoitus per hälytysjakso; mykistysajan voi asettaa hälytysasetuksista.</div>
+    <div class="card-sub" style="margin-top:8px;">Kun taustailmoitukset on otettu käyttöön, Cloudflare tarkistaa mitatun lumensyvyyden myös sivun ollessa suljettu. Selain- ja laitekohtaiset ilmoitusluvat tarvitaan.</div>
   </section>
   <div class="summary-grid" id="summary-cards"></div>
 
@@ -467,7 +467,17 @@
         <p id="notification-sound-status" class="card-sub" style="margin-top:8px;">Oma ääni voidaan toistaa, kun sivu on auki. Suljetun selaimen ilmoitusäänen määrää laitteen ja selaimen ilmoitusasetus.</p>
       </div>
       <div id="settings-save-status" class="card-sub">Oletukset: lumensyvyys 3 cm, liukkausriski 3/5, tienpinta 0 °C.</div>
-      <button class="btn-secondary" onclick="requestNotificationPermission()">Salli ilmoitukset</button>
+      <div class="card" style="margin:14px 0 0;">
+        <div class="card-label">Androidin taustailmoitukset</div>
+        <p class="card-sub" style="margin-top:5px;">Ilmoitukset toimitetaan myös silloin, kun Aurausovellus ei ole auki. Puhelimen on oltava verkossa ja tämän sivuston ilmoitukset sallittuna.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+          <button class="btn-secondary" type="button" onclick="enableBackgroundPush()">Ota taustailmoitukset käyttöön</button>
+          <button class="btn-secondary" type="button" onclick="testBackgroundPush()">Testaa ilmoitus</button>
+          <button class="btn-secondary" type="button" onclick="disableBackgroundPush()">Poista taustailmoitukset</button>
+        </div>
+        <p id="push-status" class="card-sub" role="status" aria-live="polite" style="margin-top:9px;">Tarkistetaan taustailmoitusten tilaa…</p>
+      </div>
+      <button class="btn-secondary" onclick="requestNotificationPermission()">Salli selaimen ilmoitukset (vain tämän sivun aikana)</button>
     </div>
   </section>
 
@@ -485,7 +495,9 @@ const CITY = {
 // FMI observation stations. Riihimäki has no suitable local snow sensor in
 // the station list; FMI's nearest observation station is Hyvinkää Hyvinkäänkylä.
 const FMI_STATIONS = {
-  vantaa:{fmisid:"100968",name:"Helsinki-Vantaa lentoasema",distanceLabel:"Vantaan havaintoasema"},
+  // The verified frequent snow-depth feed is at Hyvinkää Hyvinkäänkylä.
+  // Both cities intentionally use this same physical station as a regional proxy.
+  vantaa:{fmisid:"101130",name:"Hyvinkää Hyvinkäänkylä (Vantaan alueen proxy)",distanceLabel:"alueellinen proxyasema"},
   riihimaki:{fmisid:"101130",name:"Hyvinkää Hyvinkäänkylä",distanceLabel:"noin 15,8 km Riihimäeltä"}
 };
 const MAX_SNOW_AGE_MS = 30 * 60 * 1000;
@@ -493,6 +505,7 @@ const FMI="https://opendata.fmi.fi/wfs";
 const DIGITRAFFIC="https://tie.digitraffic.fi/api/weather/v1";
 const FORECA_WORKER_URL="https://auraus-foreca.miikokalevi.workers.dev";
 const SNOW_COUNTER_URL=FORECA_WORKER_URL+"/api/snow-counter";
+const VAPID_PUBLIC_KEY="BJtCTWCAQgzx_bu50ERvof6BpneGZ4O-fMOtMOZm68zJ6q-hHUhv_bWO73s094903e8pZfBdnV8gSDFizV7w8kE";
 const POLL_MS=2*60*1000;
 let currentCity="vantaa",alertCity="vantaa",latest={},pollTimer=null,refreshSequence=0;
 let snowCounterPayload=null,snowCounterRequestSequence=0,snowCounterBusy=false,snowCounterActionError="";
@@ -557,6 +570,7 @@ function saveAlertSettings(){
   };
   persistSettings();
   document.getElementById("settings-save-status").textContent="Tallennettu tähän selaimeen.";
+  syncBackgroundPushSettings().catch(error=>setPushStatus("Asetukset tallentuivat laitteelle, mutta taustailmoitusten päivitys epäonnistui: "+error.message));
 }
 async function requestNotificationPermission(){
   if(!("Notification" in window)){setStatus("Selain ei tue ilmoituksia.");return;}
@@ -567,6 +581,96 @@ async function requestNotificationPermission(){
     updateRuntimeStatus();
   }catch(e){setStatus("Ilmoitusluvan pyytäminen epäonnistui: "+e.message);}
 }
+function setPushStatus(message){const el=document.getElementById("push-status");if(el)el.textContent=message;}
+function urlBase64ToUint8Array(value){
+  const padding="=".repeat((4-value.length%4)%4);
+  const base64=(value+padding).replace(/-/g,"+").replace(/_/g,"/");
+  const raw=atob(base64);
+  return Uint8Array.from(raw,c=>c.charCodeAt(0));
+}
+function pushPreferences(){
+  const clean={};
+  for(const city of ["vantaa","riihimaki"]){
+    const cfg=alertSettings[city]||DEFAULT_SETTINGS;
+    clean[city]={enabled:!!cfg.enabled,snowCm:Number(cfg.snowCm)||3,muteMinutes:Number(cfg.muteMinutes)||60};
+  }
+  return clean;
+}
+async function postPush(path,body){
+  const response=await fetch(FORECA_WORKER_URL+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store"});
+  const payload=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(payload.error||`Palvelin vastasi (${response.status})`);
+  return payload;
+}
+async function currentPushSubscription(){
+  if(!("serviceWorker" in navigator)||!("PushManager" in window))return null;
+  const registration=await navigator.serviceWorker.ready;
+  return registration.pushManager.getSubscription();
+}
+async function enableBackgroundPush(){
+  if(!window.isSecureContext){setPushStatus("Taustailmoitukset vaativat HTTPS-yhteyden. Avaa GitHub Pages -osoite.");return;}
+  if(!("Notification" in window)||!("serviceWorker" in navigator)||!("PushManager" in window)){
+    setPushStatus("Tämä selain ei tue Web Push -taustailmoituksia. Käytä Androidin Chromea.");return;
+  }
+  try{
+    setPushStatus("Pyydetään ilmoituslupaa…");
+    const permission=await Notification.requestPermission();
+    if(permission!=="granted"){setPushStatus(permission==="denied"?"Ilmoitukset on estetty Androidin tai Chromen asetuksissa.":"Ilmoituslupaa ei myönnetty.");return;}
+    const registration=await navigator.serviceWorker.ready;
+    const keyResponse=await fetch(FORECA_WORKER_URL+"/api/push/public-key",{cache:"no-store"});
+    const keyData=await keyResponse.json();
+    if(!keyResponse.ok||!keyData.publicKey)throw new Error(keyData.error||"VAPID-julkista avainta ei saatu Workeriltä.");
+    if(!keyData.enabled)throw new Error("Cloudflare Workeristä puuttuu VAPID_PRIVATE_JWK-secret. Ota se käyttöön asennusohjeen mukaan.");
+    let subscription=await registration.pushManager.getSubscription();
+    if(!subscription){
+      subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(keyData.publicKey||VAPID_PUBLIC_KEY)});
+    }
+    await postPush("/api/push/subscribe",{subscription:subscription.toJSON(),preferences:pushPreferences()});
+    setPushStatus("Taustaseuranta tallennettu. Lähetetään aloitusilmoitusta…");
+    // Send an immediate visible confirmation so the user can verify push delivery
+    // without waiting for a snow-depth threshold event.
+    await postPush("/api/push/test",{subscription:subscription.toJSON()});
+    setPushStatus("Taustailmoitukset ovat käytössä. Aloitusilmoitus lähetettiin tähän laitteeseen; palvelin tarkistaa lumensyvyyden 2 minuutin välein.");
+    updateRuntimeStatus();
+  }catch(error){
+    setPushStatus("Taustailmoitusten käyttöönotto epäonnistui: "+(error.message||"tuntematon virhe"));
+  }
+}
+async function syncBackgroundPushSettings(){
+  const subscription=await currentPushSubscription();
+  if(!subscription)return;
+  await postPush("/api/push/settings",{subscription:subscription.toJSON(),preferences:pushPreferences()});
+}
+async function testBackgroundPush(){
+  try{
+    const subscription=await currentPushSubscription();
+    if(!subscription){setPushStatus("Ota taustailmoitukset ensin käyttöön.");return;}
+    setPushStatus("Lähetetään testiviestiä…");
+    await postPush("/api/push/test",{subscription:subscription.toJSON()});
+    setPushStatus("Testipush lähetetty. Tarkista Androidin ilmoitusalue.");
+  }catch(error){setPushStatus("Testi-ilmoituksen lähetys epäonnistui: "+error.message);}
+}
+async function disableBackgroundPush(){
+  try{
+    const subscription=await currentPushSubscription();
+    if(!subscription){setPushStatus("Tällä laitteella ei ole aktiivista taustailmoitustilausta.");return;}
+    await postPush("/api/push/unsubscribe",{subscription:subscription.toJSON()});
+    await subscription.unsubscribe();
+    setPushStatus("Taustailmoitukset poistettu käytöstä tältä laitteelta.");
+    updateRuntimeStatus();
+  }catch(error){setPushStatus("Taustailmoitusten poisto epäonnistui: "+error.message);}
+}
+async function refreshPushStatus(){
+  try{
+    const subscription=await currentPushSubscription();
+    if(subscription)setPushStatus("Taustailmoitukset käytössä tällä laitteella.");
+    else setPushStatus("Taustailmoituksia ei ole vielä otettu käyttöön tällä laitteella.");
+  }catch(error){setPushStatus("Taustailmoitusten tilaa ei voitu tarkistaa: "+error.message);}
+}
+async function hasBackgroundPush(){
+  try{return !!(await currentPushSubscription());}catch(e){return false;}
+}
+
 function setStatus(message){const el=document.getElementById("settings-save-status");if(el)el.textContent=message;}
 function setNotificationSoundStatus(message){
   const el=document.getElementById("notification-sound-status");
@@ -655,7 +759,7 @@ async function clearNotificationSound(){
 function updateRuntimeStatus(){
   const el=document.getElementById("alert-runtime-status");if(!el)return;
   if(!("Notification" in window))el.textContent="Selain ei tue ilmoituksia.";
-  else if(Notification.permission==="granted")el.textContent="Ilmoitukset sallittu tässä selaimessa. Tarkistus 2 minuutin välein sivun ollessa aktiivinen.";
+  else if(Notification.permission==="granted")el.textContent="Ilmoituslupa sallittu. Ota lisäksi taustailmoitukset käyttöön, jotta ilmoitukset toimivat sivun ollessa suljettu.";
   else if(Notification.permission==="denied")el.textContent="Ilmoitukset on estetty. Salli ne selaimen osoiterivin sivustoasetuksista.";
   else el.textContent="Salli ilmoitukset yllä olevasta painikkeesta.";
 }
@@ -864,8 +968,9 @@ async function evaluateAlerts(city,obs){
   if(above&&!active){
     const muted=await dbGet(city+":muted-until");
     if(Date.now()>=muted){
-      // Custom file playback is available while this page is open. The browser's
-      // native notification sound remains controlled by the operating system.
+      // When a server push subscription exists, the Worker owns the alert to avoid duplicates.
+      const backgroundPushActive=await hasBackgroundPush();
+      if(!backgroundPushActive){
       const customSoundPlayed=await playCustomNotificationSound();
       if(("Notification" in window)&&Notification.permission==="granted"&&("serviceWorker" in navigator)){
         try{
@@ -880,6 +985,7 @@ async function evaluateAlerts(city,obs){
         }catch(error){
           console.warn("Selainilmoituksen näyttäminen epäonnistui:",error);
         }
+      }
       }
     }
   }
@@ -1073,7 +1179,7 @@ async function refreshAllWeather(){
 function initApp(){
   loadAlertSettings();updateRuntimeStatus();
   loadNotificationSound();
-  if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").then(updateRuntimeStatus).catch(()=>setStatus("Service workerin rekisteröinti epäonnistui."));
+  if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").then(async()=>{updateRuntimeStatus();await refreshPushStatus();}).catch(()=>setStatus("Service workerin rekisteröinti epäonnistui."));
   refreshAllWeather();
   pollTimer=setInterval(()=>{if(document.visibilityState==="visible")refreshAllWeather();},POLL_MS);
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshAllWeather();});
