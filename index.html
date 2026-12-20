@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Auraus- ja hiekoitusappi – Vantaa &amp; Riihimäki</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">\n<title>Auraus- ja hiekoitusappi – Vantaa &amp; Riihimäki</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -165,6 +166,31 @@
     color: var(--muted);
     margin-top: 2px;
   }
+  .station-map-card { margin-bottom: 20px; }
+  .station-map-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .station-map-layout { display: grid; grid-template-columns: minmax(190px, 0.8fr) minmax(0, 1.2fr); gap: 14px; margin-top: 14px; }
+  .finland-map-wrap { min-width: 0; background: #111d32; border: 1px solid var(--card-border); border-radius: 10px; padding: 8px; }
+  .finland-map { display: block; width: 100%; height: 330px; }
+  .finland-outline { fill: #263d58; stroke: #52718d; stroke-width: 2; stroke-linejoin: round; }
+  .station-marker { cursor: pointer; }
+  .station-marker circle { fill: var(--accent); stroke: #e0f2fe; stroke-width: 1.5; }
+  .station-marker.selected circle { fill: var(--warn); stroke: #fff7ed; stroke-width: 2.5; }
+  .station-map-legend { color: var(--muted); font-size: 0.75rem; padding: 4px 2px 0; }
+  .station-map-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); margin-right: 4px; }
+  .station-map-current { margin-top: 12px; }
+  .station-map-details { min-width: 0; background: #111d32; border: 1px solid var(--card-border); border-radius: 10px; padding: 12px; }
+  .station-selected-name { font-weight: 700; }
+  .station-selected-depth { font-weight: 800; font-size: 1.6rem; margin: 4px 0; }
+  .station-list-details { margin-top: 12px; }
+  .station-list-details summary { color: var(--accent); cursor: pointer; font-weight: 600; }
+  .station-readings-list { display: grid; gap: 6px; max-height: 260px; overflow-y: auto; margin-top: 8px; }
+  .station-reading { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; background: var(--card); color: var(--text); border: 1px solid var(--card-border); border-radius: 7px; padding: 7px 9px; cursor: pointer; }
+  .station-reading strong { white-space: nowrap; }
+  .station-map-note { display: block; margin-top: 10px; }
+  @media (max-width: 560px) {
+    .station-map-layout { grid-template-columns: 1fr; }
+    .finland-map { height: 300px; }
+  }
   .badge {
     display: inline-block;
     padding: 3px 8px;
@@ -204,16 +230,6 @@
     text-transform: uppercase;
   }
   tr:last-child td { border-bottom: none; }
-
-  .log-box {
-    margin-top: 20px;
-  }
-  .log-controls {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 10px;
-  }
   input, select {
     background: var(--bg);
     color: var(--text);
@@ -232,30 +248,6 @@
     font-weight: 700;
     cursor: pointer;
   }
-  .log-list {
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .log-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: var(--bg);
-    border: 1px solid var(--card-border);
-    padding: 8px 12px;
-    border-radius: 8px;
-    font-size: 0.88rem;
-  }
-  .del-btn {
-    background: transparent;
-    color: var(--danger);
-    border: none;
-    cursor: pointer;
-    font-weight: 700;
-    padding: 2px 6px;
-  }
   footer {
     margin-top: 24px;
     font-size: 0.78rem;
@@ -263,22 +255,27 @@
     text-align: center;
   }
 
-  .plow-result { border:1px solid var(--card-border); border-radius:12px; padding:18px; text-align:center; background:var(--bg); margin:12px 0 16px; }
-  .plow-percent { font-size:2.7rem; font-weight:800; line-height:1.15; }
-  .plow-result.low { border-color:#10b981; background:rgba(16,185,129,.10); color:#34d399; }
-  .plow-result.medium { border-color:#f59e0b; background:rgba(245,158,11,.10); color:#fbbf24; }
-  .plow-result.high { border-color:#ef4444; background:rgba(239,68,68,.12); color:#f87171; }
-  .plow-settings { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; margin:16px 0; }
-  .slider-setting { background:var(--bg); border:1px solid var(--card-border); border-radius:10px; padding:12px; }
-  .slider-setting label { display:block; font-size:.88rem; margin-bottom:10px; }
-  .slider-setting input { width:100%; accent-color:var(--accent); padding:0; }
-  .plow-legend { display:flex; flex-wrap:wrap; gap:8px; font-size:.8rem; }
-  .plow-legend span { padding:5px 9px; border-radius:6px; }
-  .legend-green { color:#34d399; background:rgba(16,185,129,.12); }
-  .legend-yellow { color:#fbbf24; background:rgba(245,158,11,.12); }
-  .legend-red { color:#f87171; background:rgba(239,68,68,.12); }
-  .signal-yes { color:#f87171; font-weight:700; }
-  .signal-no { color:#34d399; }
+  .snow-counter-panel { margin: 18px 0 20px; }
+  .snow-counter-top { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; }
+  .snow-counter-pill { display:inline-flex; align-items:center; border-radius:999px; padding:5px 10px; font-size:.78rem; font-weight:700; background:rgba(148,163,184,.16); color:var(--muted); }
+  .snow-counter-pill.active { background:rgba(16,185,129,.16); color:#6ee7b7; }
+  .snow-counter-main { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:12px; margin-top:14px; }
+  .snow-counter-value-card { background:#111d32; border:1px solid var(--card-border); border-radius:12px; padding:16px; }
+  .snow-counter-value { font-size:clamp(2rem,8vw,3rem); line-height:1.12; font-weight:800; letter-spacing:-.04em; color:var(--accent); margin:4px 0; }
+  .snow-counter-meta { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .snow-counter-meta .card { padding:12px; min-width:0; }
+  .snow-counter-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:14px; }
+  .snow-counter-button { min-height:54px; padding:12px 14px; border-radius:10px; border:1px solid transparent; font-size:1rem; font-weight:800; cursor:pointer; touch-action:manipulation; }
+  .snow-counter-start { background:var(--ok); color:#052e24; }
+  .snow-counter-stop { background:#7f1d1d; color:#fff; border-color:#991b1b; }
+  .snow-counter-button:disabled { opacity:.42; cursor:not-allowed; }
+  .snow-counter-warning { color:#fbbf24; }
+  @media (max-width:560px) {
+    .snow-counter-main { grid-template-columns:1fr; }
+    .snow-counter-meta { grid-template-columns:1fr 1fr; }
+    .snow-counter-controls { grid-template-columns:1fr; }
+    .snow-counter-button { width:100%; min-height:58px; font-size:1.02rem; }
+  }
 
 </style>
 </head>
@@ -287,71 +284,99 @@
   <header>
     <div>
       <h1>Auraus- ja hiekoitusappi</h1>
-      <div class="subtitle">Kunnossapidon sääseuranta • Päivitetty 19.12. klo 22</div>
+      <div class="subtitle">Kunnossapidon sääseuranta • FMI:n reaaliaikaiset mittaukset</div>
     </div>
     <div class="city-tabs">
       <button class="tab-btn active" id="btn-vantaa" onclick="selectCity('vantaa')">Vantaa</button>
       <button class="tab-btn" id="btn-riihimaki" onclick="selectCity('riihimaki')">Riihimäki</button>
-      <button class="tab-btn" id="btn-plow-page" onclick="showPage('plow')">Auraustarve 24 h</button>
     </div>
   </header>
 
-  <div class="alarm-panel" id="alarm-panel">
-    <div class="alarm-info">
-      <div class="alarm-title">
-        <span>Lumikertymän äänihälytys (raja: 2,0 cm)</span>
-        <span class="badge badge-ok" id="alarm-status-badge">Valmiustilassa</span>
-      </div>
-      <div class="alarm-desc" id="alarm-desc">
-        Hälyttää äänimerkillä, kun uuden lumen kertymä saavuttaa tai ylittää 2,0 cm.
-      </div>
-    </div>
-    <div class="alarm-controls">
-      <div class="snow-sim">
-        <label for="sim-cm">Kertymä (cm):</label>
-        <input type="number" id="sim-cm" step="0.5" min="0" max="50" value="0.0" onchange="updateAccumulation(this.value)">
-      </div>
-      <button class="btn-secondary" id="toggle-sound-btn" onclick="toggleAudioEnable()">Ääni: Päällä</button>
-      <button class="btn-secondary" onclick="playAlarmSound(true)">Testaa ääni</button>
-      <button class="btn-danger" id="ack-btn" style="display:none;" onclick="acknowledgeAlarm()">Kuittaa hälytys</button>
-    </div>
-  </div>
 
-  <section id="plow-page" class="card" style="display:none; margin-bottom:20px;">
-    <h2 style="margin-top:0;">Auraustarpeen mahdollisuus – seuraavat 24 tuntia</h2>
-    <p class="card-sub" style="margin-bottom:14px;">Arvio muodostetaan valitun kaupungin Foreca-tuntiennusteesta ja alla olevista raja-arvoista.</p>
-    <div id="plow-result" class="plow-result">
-      <div class="plow-percent" id="plow-percent">— %</div>
-      <div id="plow-label">Haetaan sääennustetta…</div>
-      <div class="card-sub" id="plow-detail">—</div>
-    </div>
-    <div class="plow-settings">
-      <div class="slider-setting">
-        <label for="snow-limit">Lumiraja: <strong id="snow-limit-value">1,0 cm</strong></label>
-        <input id="snow-limit" type="range" min="0" max="5" step="0.5" value="1" oninput="updatePlowSettings()">
+  <nav class="city-tabs" style="margin:0 0 16px;flex-wrap:wrap;">
+    <button class="tab-btn active" id="tab-weather" onclick="showAppTab('weather')">Sää</button>
+    <button class="tab-btn" id="tab-aurauksen" onclick="showAppTab('aurauksen')">Auraustarve 24 h</button>
+    <button class="tab-btn" id="tab-alerts" onclick="showAppTab('alerts')">Hälytys-asetukset</button>
+  </nav>
+  <section id="weather-view">
+
+  <section class="card" style="margin-bottom:18px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+      <div>
+        <h2 style="margin:0;">Live-hälytykset</h2>
+        <div class="card-sub" id="alert-runtime-status">Ilmoitukset eivät ole vielä käytössä.</div>
       </div>
-      <div class="slider-setting">
-        <label for="precip-limit">Saderaja: <strong id="precip-limit-value">1,0 mm/h</strong></label>
-        <input id="precip-limit" type="range" min="0" max="5" step="0.5" value="1" oninput="updatePlowSettings()">
+      <button class="btn-secondary" onclick="requestNotificationPermission()">Salli selaimen ilmoitukset</button>
+    </div>
+    <div class="card-sub" style="margin-top:8px;">Tarkistaa FMI:n mittaukset 2 minuutin välein tämän sivun ollessa auki. Yksi ilmoitus per hälytysjakso; mykistysajan voi asettaa hälytysasetuksista.</div>
+  </section>
+  <div class="summary-grid" id="summary-cards"></div>
+
+  <section class="card" id="live-weather-card" style="margin-bottom:20px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+      <h2 style="margin:0;">Ilmatieteen laitoksen mittaukset</h2>
+      <button class="btn-secondary" onclick="refreshLiveWeather()">Päivitä nyt</button>
+    </div>
+    <div id="live-weather-status" class="card-sub" style="margin-top:8px;">Haetaan Ilmatieteen laitoksen mittauksia…</div>
+    <div class="summary-grid" style="margin:12px 0 0;">
+      <div class="card">
+        <div class="card-label">Mitattu lämpötila</div>
+        <div class="card-val" id="live-temp">—</div>
+        <div class="card-sub" id="live-temp-time">Ei mittausta</div>
       </div>
-      <div class="slider-setting">
-        <label for="temp-limit">Lämpötilan yläraja: <strong id="temp-limit-value">+1 °C</strong></label>
-        <input id="temp-limit" type="range" min="-5" max="5" step="1" value="1" oninput="updatePlowSettings()">
+      <div class="card">
+        <div class="card-label">Mitattu lumensyvyys</div>
+        <div class="card-val" id="live-snow">—</div>
+        <div class="card-sub" id="live-snow-time">Ei mittausta</div>
       </div>
     </div>
-    <div class="plow-legend">
-      <span class="legend-green">0–33 % • Matala</span>
-      <span class="legend-yellow">34–65 % • Kohonnut</span>
-      <span class="legend-red">66–100 % • Korkea</span>
+    <div class="card-sub" style="margin-top:8px;">
+      Päivitys 2 minuutin välein sivun ollessa auki. Näyttää FMI:n lähimmän valitun paikan mittausaseman havaintoja, ei koko kaupungin keskiarvoa.
     </div>
-    <p class="card-sub" style="margin-top:12px;">Huom: prosentti on ennustetunneista ja omista raja-arvoista laskettu suuntaa-antava toimintamittari, ei virallinen todennäköisyys eikä automaattinen aurauspäätös.</p>
-    <h2>Ennusteen tunnit</h2>
-    <div class="table-wrap"><table><thead><tr><th>Aika</th><th>Lämpötila</th><th>Sade</th><th>Lumi</th><th>Auraussignaali</th></tr></thead><tbody id="plow-hourly-body"><tr><td colspan="5">Haetaan ennustetta…</td></tr></tbody></table></div>
-    <p class="card-sub" id="plow-updated" style="margin-top:10px;"></p>
   </section>
 
-  <div id="weather-page">
-  <div class="summary-grid" id="summary-cards"></div>
+
+  <section class="card snow-counter-panel" id="snow-counter-panel" aria-live="polite">
+    <div class="snow-counter-top">
+      <div>
+        <h2 style="margin:0;">Uuden lumen seuranta</h2>
+        <p class="card-sub" style="margin-top:4px;">Aloita uusi laskenta uusimmasta FMI-havainnosta. Jos havainto on vanha, laskenta käynnistyy silti ja näyttää varoituksen; havaintohetken ja aloitushetken välillä kertynyt lumi voi tulla mukaan laskuriin.</p>
+      </div>
+      <span class="snow-counter-pill" id="snow-counter-pill">Ei aktiivinen</span>
+    </div>
+    <div class="snow-counter-main">
+      <div class="snow-counter-value-card">
+        <div class="card-label">Lumensyvyyden kasvu aloituksesta</div>
+        <div class="snow-counter-value" id="snow-counter-amount">— cm</div>
+        <div class="card-sub" id="snow-counter-state">Aloita laskenta, kun haluat seurata uutta lunta.</div>
+      </div>
+      <div class="snow-counter-meta">
+        <div class="card">
+          <div class="card-label">Lähtötaso</div>
+          <div class="card-val" id="snow-counter-baseline">—</div>
+          <div class="card-sub" id="snow-counter-baseline-time">Ei lähtötasoa</div>
+        </div>
+        <div class="card">
+          <div class="card-label">Viimeisin syvyys</div>
+          <div class="card-val" id="snow-counter-latest">—</div>
+          <div class="card-sub" id="snow-counter-latest-time">Ei mittausta</div>
+        </div>
+      </div>
+    </div>
+    <div class="snow-counter-controls">
+      <button class="snow-counter-button snow-counter-start" id="snow-counter-start" onclick="startSnowCounter()">Aloita uusi laskenta</button>
+      <button class="snow-counter-button snow-counter-stop" id="snow-counter-stop" onclick="stopSnowCounter()" disabled>Lopeta laskenta</button>
+    </div>
+    <p class="card-sub" id="snow-counter-detail" style="margin-top:10px;">Taustaseuranta tallentuu Cloudflareen ja jatkuu selaimen sulkemisen jälkeen. Palvelin hakee uuden FMI-lukeman 10 minuutin välein, kun laskenta on käynnissä. Lukema on suurin mitattu lumensyvyyden kasvu lähtötasosta; tuulen kinostus, sulaminen ja lumen tiivistyminen vaikuttavat tulokseen.</p>
+    <p class="card-sub" id="snow-counter-error" style="margin-top:4px;"></p>
+  </section>
+
+  <section class="card" style="margin-top:16px;">
+    <h2 style="margin-top:0;">Tiesääasemat (Fintraffic)</h2>
+    <p class="card-sub" id="road-weather-status">Haetaan lähimmän tiesääaseman tietoja…</p>
+    <div class="summary-grid" id="road-weather-cards"></div>
+    <p class="card-sub">Tiesääasemien anturit mittaavat paikallisia tieolosuhteita. Aseman etäisyys ja mittauksen ikä näytetään, koska yksittäinen asema ei kuvaa koko kaupunkia.</p>
+  </section>
 
   <h2>Tuntikohtainen kunnossapitoennuste (La–Su)</h2>
   <div class="table-wrap">
@@ -370,425 +395,691 @@
     </table>
   </div>
 
-  <h2>Pitkän ajan näkymä (20.12.–30.12.)</h2>
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Jakso</th>
-          <th>Lämpötila</th>
-          <th>Ennuste &amp; Kunnossapitotarve</th>
-        </tr>
-      </thead>
-      <tbody id="long-body"></tbody>
-    </table>
-  </div>
 
-  </div>
 
-  <div class="card log-box">
-    <h2 style="margin-top:0;">Työvuoroloki (tallentuu laitteellesi)</h2>
-    <div class="log-controls">
-      <select id="log-type">
-        <option value="Hiekoitus">Hiekoitus</option>
-        <option value="Auraus">Auraus</option>
-        <option value="Sohjonpoisto">Sohjonpoisto</option>
-        <option value="Tarkastusajo">Tarkastusajo</option>
-      </select>
-      <input type="text" id="log-note" placeholder="Alue / reitti ja huomiot (esim. Keskusta, liukas)">
-      <button class="action-btn" onclick="addLog()">Lisää merkintä</button>
+
+  </section>
+  <section id="aurauksen-view" style="display:none;">
+    <div class="card">
+      <h2 style="margin-top:0;">Aurauksen tarpeen mahdollisuus – seuraavat 24 h</h2>
+      <p class="card-sub">Arvio perustuu Forecan tuntiennusteeseen ja itse asettamiisi raja-arvoihin. Prosentti kertoo, kuinka suuri osuus tunneista täyttää ehdot – se ei ole virallinen auraustodennäköisyys.</p>
+      <div class="card" style="margin:14px 0;">
+        <div class="card-label">Kokonaisarvio</div>
+        <div id="plow-overall" class="card-val" style="font-size:2.4rem;">—</div>
+        <div id="plow-summary" class="card-sub">Haetaan tuntiennustetta…</div>
+      </div>
+      <h3>Omat raja-arvot</h3>
+      <div class="card" style="margin:10px 0;"><label for="plow-snow">Sateen / lumen todennäköisyys vähintään: <b id="plow-snow-label">50 %</b></label><input id="plow-snow" type="range" min="0" max="100" step="5" value="50" style="width:100%" oninput="updatePlowSettings()"></div>
+      <div class="card" style="margin:10px 0;"><label for="plow-precip">Sademäärä vähintään: <b id="plow-precip-label">0,5 mm</b></label><input id="plow-precip" type="range" min="0" max="5" step="0.1" value="0.5" style="width:100%" oninput="updatePlowSettings()"></div>
+      <div class="card" style="margin:10px 0;"><label for="plow-temp">Lämpötila enintään: <b id="plow-temp-label">+1 °C</b></label><input id="plow-temp" type="range" min="-10" max="5" step="1" value="1" style="width:100%" oninput="updatePlowSettings()"></div>
+      <div class="card-sub">Vihreä 0–33 % · Keltainen 34–65 % · Punainen 66–100 %</div>
+      <div class="table-wrap" style="margin-top:12px;"><table><thead><tr><th>Aika</th><th>Lämpötila</th><th>Sade</th><th>Sateen todennäköisyys</th><th>Auraustarve</th></tr></thead><tbody id="plow-hours"></tbody></table></div>
     </div>
-    <ul class="log-list" id="log-list"></ul>
-  </div>
+  </section>
+  <section id="alerts-view" style="display:none;">
+    <div class="card">
+      <h2 style="margin-top:0;">Hälytys-asetukset</h2>
+      <p class="card-sub">Asetukset tallennetaan tähän selaimeen erikseen kummallekin kaupungille.</p>
+      <div class="city-tabs" style="margin:12px 0;">
+        <button class="tab-btn active" id="alert-city-vantaa" onclick="selectAlertCity('vantaa')">Vantaa</button>
+        <button class="tab-btn" id="alert-city-riihimaki" onclick="selectAlertCity('riihimaki')">Riihimäki</button>
+      </div>
+      <div class="card" style="margin-bottom:12px;">
+        <div class="card-label">Lumikertymän hälytysraja</div>
+        <div class="card-val"><span id="snow-threshold-value">3.0</span> cm</div>
+        <input id="snow-threshold" type="range" min="0.5" max="20" step="0.5" value="3" style="width:100%;" oninput="updateThresholdLabels()" onchange="saveAlertSettings()">
+      </div>
+      <div class="card" style="margin-bottom:12px;">
+        <div class="card-label">Liukkausriski (1–5)</div>
+        <div class="card-val"><span id="risk-threshold-value">3</span> / 5</div>
+        <input id="risk-threshold" type="range" min="1" max="5" step="1" value="3" style="width:100%;" oninput="updateThresholdLabels()" onchange="saveAlertSettings()">
+      </div>
+      <div class="card" style="margin-bottom:12px;">
+        <div class="card-label">Tienpinnan lämpötilan hälytysraja</div>
+        <div class="card-val"><span id="surface-threshold-value">0</span> °C</div>
+        <input id="surface-threshold" type="range" min="-10" max="5" step="0.5" value="0" style="width:100%;" oninput="updateThresholdLabels()" onchange="saveAlertSettings()">
+        <p class="card-sub">Oletus 0 °C. Hälytysraja tallentuu erikseen kummallekin kaupungille.</p>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;margin:12px 0;"><input id="alerts-enabled" type="checkbox" checked onchange="saveAlertSettings()"> Ilmoitukset käytössä</label>
+      <div class="card" style="margin:12px 0;">
+        <div class="card-label">Mykistysaika hälytyksen jälkeen</div>
+        <p class="card-sub">Hälytys näytetään kerran. Sen jälkeen uudet ilmoitukset vaimennetaan valituksi ajaksi.</p>
+        <select id="mute-minutes" onchange="saveAlertSettings()" style="width:100%;margin-top:8px;">
+          <option value="15">15 minuuttia</option>
+          <option value="30">30 minuuttia</option>
+          <option value="60" selected>1 tunti (oletus)</option>
+          <option value="120">2 tuntia</option>
+          <option value="240">4 tuntia</option>
+          <option value="480">8 tuntia</option>
+          <option value="720">12 tuntia</option>
+          <option value="1440">24 tuntia</option>
+        </select>
+      </div>
+      <div class="card" style="margin:12px 0;">
+        <div class="card-label">Ilmoitusääni</div>
+        <p class="card-sub">Valitse oma äänitiedosto puhelimesta tai tietokoneelta. Ääni tallennetaan tähän selaimeen ja sitä käytetään molemmille kaupungeille.</p>
+        <input id="notification-sound-file" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.webm" onchange="handleNotificationSoundFile(this)" style="display:block;width:100%;margin-top:10px;">
+        <div id="notification-sound-name" class="card-sub" style="margin-top:8px;">Käytössä selaimen oletusääni.</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+          <button class="btn-secondary" type="button" onclick="previewNotificationSound()">Esikuuntele ääni</button>
+          <button class="btn-secondary" type="button" onclick="clearNotificationSound()">Käytä oletusääntä</button>
+        </div>
+        <p id="notification-sound-status" class="card-sub" style="margin-top:8px;">Oma ääni voidaan toistaa, kun sivu on auki. Suljetun selaimen ilmoitusäänen määrää laitteen ja selaimen ilmoitusasetus.</p>
+      </div>
+      <div id="settings-save-status" class="card-sub">Oletukset: lumensyvyys 3 cm, liukkausriski 3/5, tienpinta 0 °C.</div>
+      <button class="btn-secondary" onclick="requestNotificationPermission()">Salli ilmoitukset</button>
+    </div>
+  </section>
 
   <footer>
-    Offline-käyttöön tarkoitettu työkalu. Ennustedata pohjautuu 19.12. iltaennusteeseen.
+    Lähteet: Foreca, Ilmatieteen laitos (FMI) ja Fintraffic Digitraffic. Ennusteet ja mittaukset näytetään lähteen ja havaintoajan kanssa.
   </footer>
 </div>
 
 <script>
-const SNOW_THRESHOLD_CM = 2.0;
-let soundEnabled = true;
-let alarmActive = false;
-let alarmInterval = null;
-let audioCtx = null;
 
-const weatherData = {
-  vantaa: {
-    name: "Vantaa",
-    forecastNewSnowCm: 0.0,
-    cards: [
-      { label: "Lämpötila nyt", val: "+1…+2 °C", sub: "Tuuli SE 3–4 m/s" },
-      { label: "Lumipeite maassa", val: "11 cm", sub: "Uusi kertymä: 0,0 cm" },
-      { label: "Auraus­tarve", val: "Ei tarvetta", badge: "ok", sub: "Sade tulee vetenä/räntänä" },
-      { label: "Hiekoitus­tarve", val: "Korkea", badge: "warn", sub: "Märkä jää ja pakkautunut lumi" }
-    ],
-    hourly: [
-      { time: "La 22:00", temp: "+1 °C", precip: "1,3 mm (räntä)", snowCm: "0,0 cm", risk: "Korkea", badge: "warn", action: "Hiekoitus: kevyt liikenne & mäet" },
-      { time: "Su 02:00", temp: "+2 °C", precip: "0,5 mm (vesi)", snowCm: "0,0 cm", risk: "Korkea", badge: "danger", action: "Sepelöinti märälle jäälle" },
-      { time: "Su 06:00", temp: "+2 °C", precip: "0,8 mm (vesi)", snowCm: "0,0 cm", risk: "Korkea", badge: "danger", action: "Pääväylien liukkaudentorjunta" },
-      { time: "Su 10:00", temp: "+3 °C", precip: "0,4 mm (vesi)", snowCm: "0,0 cm", risk: "Kohtalainen", badge: "warn", action: "Seuranta, sohjon tarkistus" },
-      { time: "Su 14:00", temp: "+3 °C", precip: "0,2 mm (tihku)", snowCm: "0,0 cm", risk: "Kohtalainen", badge: "warn", action: "Pistehiekoitus varjopaikoissa" },
-      { time: "Su 18:00", temp: "+2 °C", precip: "0,0 mm (pilvistä)", snowCm: "0,0 cm", risk: "Kohtalainen", badge: "warn", action: "Iltatarkastus, yöpakkasriski" }
-    ],
-    long: [
-      { period: "Su 20.12. – Su 27.12.", temp: "+1…+5 °C", desc: "Lauhaa ja vesisateita. Lumi hupenee, polanteet erittäin liukkaita. Hiekoituspainotteinen jakso." },
-      { period: "Ma 28.12. & Ke 30.12.", temp: "0 °C tuntumassa", desc: "Mahdollisia lumikuuroja. Varaudu aurausvalmiuteen ja nollarajan jäätymiseen." }
-    ]
-  },
-  riihimaki: {
-    name: "Riihimäki",
-    forecastNewSnowCm: 1.5,
-    cards: [
-      { label: "Lämpötila nyt", val: "0…+1 °C", sub: "Tuuli SE 4 m/s" },
-      { label: "Lumipeite maassa", val: "8 cm", sub: "Ennustettu lisäys: ~1,5 cm" },
-      { label: "Auraus­tarve", val: "Valmius", badge: "warn", sub: "Raja 2,0 cm lähellä aamuyöllä" },
-      { label: "Hiekoitus­tarve", val: "Erittäin korkea", badge: "danger", sub: "Nollarajan ylitys & sohjo" }
-    ],
-    hourly: [
-      { time: "La 22:00", temp: "0 °C", precip: "0,7 mm (räntä)", snowCm: "0,2 cm", risk: "Erittäin korkea", badge: "danger", action: "Hiekoitus heti (nollakeli)" },
-      { time: "Su 02:00", temp: "+1 °C", precip: "1,2 mm (lumi/räntä)", snowCm: "0,8 cm", risk: "Erittäin korkea", badge: "danger", action: "Liukkaudentorjunta & sohjoajo" },
-      { time: "Su 06:00", temp: "+1 °C", precip: "1,5 mm (räntä/lumi)", snowCm: "1,5 cm", risk: "Korkea", badge: "warn", action: "Sohjonpoisto pääreiteiltä" },
-      { time: "Su 10:00", temp: "+2 °C", precip: "0,5 mm (räntä/vesi)", snowCm: "1,5 cm", risk: "Korkea", badge: "warn", action: "Hiekoitus & kaivojen avaus" },
-      { time: "Su 14:00", temp: "+3 °C", precip: "0,2 mm (vesi)", snowCm: "0,5 cm", risk: "Kohtalainen", badge: "warn", action: "Seuranta, polanteiden pehmeneminen" },
-      { time: "Su 18:00", temp: "+1 °C", precip: "0,0 mm (pilvistä)", snowCm: "0,0 cm", risk: "Korkea", badge: "danger", action: "Hiekoitus ennen pinnan jäätymistä" }
-    ],
-    long: [
-      { period: "Ma 21.12.", temp: "+2 °C", desc: "Iltapäivällä heikkoja lumi- ja räntäkuuroja (40 %). Hiekoitustarve jatkuu." },
-      { period: "Ti 22.12. – Su 27.12.", temp: "+1…+3 °C", desc: "Pilvistä, paikoin räntä-/lumikuuroja (23.12. & 26.12.). Sohjoa ja polanteiden liukkautta." },
-      { period: "Ma 28.12. eteenpäin", temp: "0…+1 °C", desc: "Lämpötila laskee nollan tuntumaan. Jäätymisriski kasvaa selvästi." }
-    ]
-  }
+const CITY = {
+  vantaa:{name:"Vantaa",place:"Vantaa",lat:60.2934,lon:25.0378},
+  riihimaki:{name:"Riihimäki",place:"Riihimäki",lat:60.7372,lon:24.7771}
 };
+// FMI observation stations. Riihimäki has no suitable local snow sensor in
+// the station list; FMI's nearest observation station is Hyvinkää Hyvinkäänkylä.
+const FMI_STATIONS = {
+  vantaa:{fmisid:"100968",name:"Helsinki-Vantaa lentoasema",distanceLabel:"Vantaan havaintoasema"},
+  riihimaki:{fmisid:"101130",name:"Hyvinkää Hyvinkäänkylä",distanceLabel:"noin 15,8 km Riihimäeltä"}
+};
+const MAX_SNOW_AGE_MS = 30 * 60 * 1000;
+const FMI="https://opendata.fmi.fi/wfs";
+const DIGITRAFFIC="https://tie.digitraffic.fi/api/weather/v1";
+const FORECA_WORKER_URL="https://auraus-foreca.miikokalevi.workers.dev";
+const SNOW_COUNTER_URL=FORECA_WORKER_URL+"/api/snow-counter";
+const POLL_MS=2*60*1000;
+let currentCity="vantaa",alertCity="vantaa",latest={},pollTimer=null,refreshSequence=0;
+let snowCounterPayload=null,snowCounterRequestSequence=0,snowCounterBusy=false,snowCounterActionError="";
+const DEFAULT_SETTINGS={snowCm:3,risk:3,surfaceTemp:0,enabled:true,muteMinutes:60};
+let alertSettings=loadAllSettings();
+let notificationSoundUrl=null;
+let notificationSoundName="";
 
-let currentCity = "vantaa";
-
-function initAudio() {
-  if (!audioCtx) {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    audioCtx = new AudioContext();
-  }
-  if (audioCtx.state === "suspended") {
-    audioCtx.resume();
-  }
+function loadAllSettings(){
+  const saved=JSON.parse(localStorage.getItem("auraus-alert-settings")||"{}");
+  return {vantaa:{...DEFAULT_SETTINGS,...(saved.vantaa||{})},riihimaki:{...DEFAULT_SETTINGS,...(saved.riihimaki||{})}};
 }
-
-function playAlarmSound(isTest = false) {
-  if (!soundEnabled && !isTest) return;
-  try {
-    initAudio();
-    const now = audioCtx.currentTime;
-    [0, 0.22, 0.44].forEach((offset, idx) => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(idx === 2 ? 1046.5 : 880, now + offset);
-      gain.gain.setValueAtTime(0.001, now + offset);
-      gain.gain.exponentialRampToValueAtTime(0.35, now + offset + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.18);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now + offset);
-      osc.stop(now + offset + 0.19);
-    });
-  } catch (e) {}
+function persistSettings(){localStorage.setItem("auraus-alert-settings",JSON.stringify(alertSettings));}
+function showAppTab(tab){
+  document.getElementById("weather-view").style.display=tab==="weather"?"block":"none";
+  document.getElementById("alerts-view").style.display=tab==="alerts"?"block":"none";
+  document.getElementById("aurauksen-view").style.display=tab==="aurauksen"?"block":"none";
+  document.getElementById("tab-weather").classList.toggle("active",tab==="weather");
+  document.getElementById("tab-alerts").classList.toggle("active",tab==="alerts");
+  document.getElementById("tab-aurauksen").classList.toggle("active",tab==="aurauksen");
+  if(tab==="aurauksen")loadPlowSettings();
+  if(tab==="alerts")loadAlertSettings();
 }
-
-function toggleAudioEnable() {
-  soundEnabled = !soundEnabled;
-  const btn = document.getElementById("toggle-sound-btn");
-  btn.textContent = soundEnabled ? "Ääni: Päällä" : "Ääni: Pois";
-  if (soundEnabled) {
-    initAudio();
-  } else {
-    stopAlarmLoop();
-  }
+function selectCity(city){
+  currentCity=city;
+  snowCounterPayload=null;
+  snowCounterActionError="";
+  document.getElementById("btn-vantaa").classList.toggle("active",city==="vantaa");
+  document.getElementById("btn-riihimaki").classList.toggle("active",city==="riihimaki");
+  // Refresh every city-dependent section. renderLatest() did not exist and
+  // caused a ReferenceError that stopped the city switch before fetching data.
+  setCityLoadingState(city);
+  refreshAllWeather();
 }
-
-function startAlarmLoop() {
-  if (alarmInterval) return;
-  playAlarmSound();
-  alarmInterval = setInterval(() => {
-    if (alarmActive && soundEnabled) {
-      playAlarmSound();
-    }
-  }, 4000);
+function selectAlertCity(city){
+  alertCity=city;
+  document.getElementById("alert-city-vantaa").classList.toggle("active",city==="vantaa");
+  document.getElementById("alert-city-riihimaki").classList.toggle("active",city==="riihimaki");
+  loadAlertSettings();
 }
-
-function stopAlarmLoop() {
-  if (alarmInterval) {
-    clearInterval(alarmInterval);
-    alarmInterval = null;
-  }
+function loadAlertSettings(){
+  const s=alertSettings[alertCity];
+  document.getElementById("snow-threshold").value=s.snowCm;
+  document.getElementById("risk-threshold").value=s.risk;
+  document.getElementById("surface-threshold").value=s.surfaceTemp;
+  document.getElementById("alerts-enabled").checked=s.enabled;
+  document.getElementById("mute-minutes").value=s.muteMinutes;
+  updateThresholdLabels();
 }
-
-function updateAccumulation(valStr) {
-  const cm = parseFloat(valStr) || 0;
-  const panel = document.getElementById("alarm-panel");
-  const badge = document.getElementById("alarm-status-badge");
-  const desc = document.getElementById("alarm-desc");
-  const ackBtn = document.getElementById("ack-btn");
-
-  if (cm >= SNOW_THRESHOLD_CM) {
-    panel.classList.add("triggered");
-    badge.className = "badge badge-danger";
-    badge.textContent = "HÄLYTYS: " + cm.toFixed(1) + " cm lunta!";
-    desc.textContent = "Aurausraja (2,0 cm) ylitetty! Aloita aurausvalmius ja reittien tarkastus.";
-    ackBtn.style.display = "inline-block";
-    if (!alarmActive) {
-      alarmActive = true;
-      startAlarmLoop();
-    }
-  } else {
-    alarmActive = false;
-    stopAlarmLoop();
-    panel.classList.remove("triggered");
-    badge.className = "badge badge-ok";
-    badge.textContent = "Valmiustilassa (" + cm.toFixed(1) + " / 2,0 cm)";
-    desc.textContent = "Hälyttää äänimerkillä, kun uuden lumen kertymä saavuttaa tai ylittää 2,0 cm.";
-    ackBtn.style.display = "none";
-  }
+function updateThresholdLabels(){
+  document.getElementById("snow-threshold-value").textContent=Number(document.getElementById("snow-threshold").value).toFixed(1);
+  document.getElementById("risk-threshold-value").textContent=document.getElementById("risk-threshold").value;
+  document.getElementById("surface-threshold-value").textContent=document.getElementById("surface-threshold").value;
 }
-
-function acknowledgeAlarm() {
-  alarmActive = false;
-  stopAlarmLoop();
-  document.getElementById("ack-btn").style.display = "none";
-  document.getElementById("alarm-status-badge").textContent = "Kuitattu (" + (parseFloat(document.getElementById("sim-cm").value) || 0).toFixed(1) + " cm)";
-}
-
-function selectCity(city) {
-  currentCity = city;
-  showPage("weather");
-  document.getElementById("btn-vantaa").classList.toggle("active", city === "vantaa");
-  document.getElementById("btn-riihimaki").classList.toggle("active", city === "riihimaki");
-  const defaultCm = weatherData[city].forecastNewSnowCm;
-  document.getElementById("sim-cm").value = defaultCm.toFixed(1);
-  updateAccumulation(defaultCm);
-  renderWeather();
-  loadLiveForecast();
-}
-
-function renderWeather() {
-  const data = weatherData[currentCity];
-  const cardsEl = document.getElementById("summary-cards");
-  cardsEl.innerHTML = data.cards.map(c => {
-    const badgeHtml = c.badge ? `<span class="badge badge-${c.badge}">${c.val}</span>` : `<div class="card-val">${c.val}</div>`;
-    return `<div class="card">
-      <div class="card-label">${c.label}</div>
-      ${badgeHtml}
-      <div class="card-sub">${c.sub}</div>
-    </div>`;
-  }).join("");
-
-  const hourlyEl = document.getElementById("hourly-body");
-  hourlyEl.innerHTML = data.hourly.map(h => `
-    <tr>
-      <td><strong>${h.time}</strong></td>
-      <td>${h.temp}</td>
-      <td>${h.precip}</td>
-      <td>${h.snowCm}</td>
-      <td><span class="badge badge-${h.badge}">${h.risk}</span></td>
-      <td>${h.action}</td>
-    </tr>
-  `).join("");
-
-  const longEl = document.getElementById("long-body");
-  longEl.innerHTML = data.long.map(l => `
-    <tr>
-      <td><strong>${l.period}</strong></td>
-      <td>${l.temp}</td>
-      <td>${l.desc}</td>
-    </tr>
-  `).join("");
-}
-
-// Live forecast comes from the Worker; each city uses its own coordinates.
-const WORKER_BASE = "https://auraus-foreca.miikokalevi.workers.dev";
-let liveForecast = null;
-let plowSettings = { snow: 1, precip: 1, temp: 1 };
-
-function showPage(page) {
-  const plow = page === "plow";
-  document.getElementById("plow-page").style.display = plow ? "block" : "none";
-  document.getElementById("weather-page").style.display = plow ? "none" : "block";
-  document.getElementById("btn-plow-page").classList.toggle("active", plow);
-  document.getElementById("btn-vantaa").classList.toggle("active", !plow && currentCity === "vantaa");
-  document.getElementById("btn-riihimaki").classList.toggle("active", !plow && currentCity === "riihimaki");
-  if (plow) loadLiveForecast();
-}
-
-function readNumber(obj, keys) {
-  for (const key of keys) {
-    const value = obj?.[key];
-    if (value !== undefined && value !== null && value !== "" && Number.isFinite(Number(value))) return Number(value);
-  }
-  return null;
-}
-function getTemp(h) { return readNumber(h, ["temperature", "temp", "temperatureC", "airTemperature"]); }
-function getPrecip(h) { return readNumber(h, ["precipitation1h", "precipitation", "precipitationAmount", "rain1h", "totalPrecipitation"]); }
-function getSnow(h) {
-  const direct = readNumber(h, ["snowfall1h", "snowfall", "snowfallAmount", "newSnow", "snow1h"]);
-  if (direct !== null) return direct;
-  const type = String(h.precipitationType || h.precipitation || h.symbol || "").toLowerCase();
-  const mm = getPrecip(h);
-  return mm !== null && /(snow|sleet|räntä|lumi)/.test(type) ? mm * 0.7 : 0;
-}
-function formatHour(h) {
-  const raw = h.time || h.timestamp || h.date || "";
-  const d = new Date(raw);
-  return Number.isNaN(d.getTime()) ? String(raw) : d.toLocaleString("fi-FI", { weekday:"short", hour:"2-digit", minute:"2-digit" });
-}
-function updatePlowSettings() {
-  plowSettings = {
-    snow: Number(document.getElementById("snow-limit").value),
-    precip: Number(document.getElementById("precip-limit").value),
-    temp: Number(document.getElementById("temp-limit").value)
+function saveAlertSettings(){
+  alertSettings[alertCity]={
+    snowCm:Number(document.getElementById("snow-threshold").value),
+    risk:Number(document.getElementById("risk-threshold").value),
+    surfaceTemp:Number(document.getElementById("surface-threshold").value),
+    enabled:document.getElementById("alerts-enabled").checked,
+    muteMinutes:Number(document.getElementById("mute-minutes").value)
   };
-  try { localStorage.setItem("auraus_plow_settings", JSON.stringify(plowSettings)); } catch(e) {}
-  document.getElementById("snow-limit-value").textContent = plowSettings.snow.toFixed(1).replace(".", ",") + " cm";
-  document.getElementById("precip-limit-value").textContent = plowSettings.precip.toFixed(1).replace(".", ",") + " mm/h";
-  document.getElementById("temp-limit-value").textContent = (plowSettings.temp > 0 ? "+" : "") + plowSettings.temp + " °C";
-  renderPlowPage();
+  persistSettings();
+  document.getElementById("settings-save-status").textContent="Tallennettu tähän selaimeen.";
 }
-function hourNeedsPlowing(h) {
-  const temp = getTemp(h), precip = getPrecip(h), snow = getSnow(h);
-  const snowy = snow !== null && snow >= plowSettings.snow && (temp === null || temp <= plowSettings.temp);
-  const wetFreeze = precip !== null && precip >= plowSettings.precip && temp !== null && temp <= plowSettings.temp && temp >= -3;
-  return snowy || wetFreeze;
+async function requestNotificationPermission(){
+  if(!("Notification" in window)){setStatus("Selain ei tue ilmoituksia.");return;}
+  if(!("serviceWorker" in navigator)){setStatus("Selain ei tue service worker -ilmoituksia.");return;}
+  try{
+    const permission=await Notification.requestPermission();
+    setStatus(permission==="granted"?"Ilmoitukset sallittu. Selain voi silti rajoittaa taustatoimintaa.":permission==="denied"?"Ilmoitukset estetty selaimen asetuksissa. Muuta lupa selaimen sivustoasetuksista.":"Ilmoituslupaa ei myönnetty.");
+    updateRuntimeStatus();
+  }catch(e){setStatus("Ilmoitusluvan pyytäminen epäonnistui: "+e.message);}
 }
-function renderLiveWeather() {
-  if (!liveForecast) return;
-  const current = liveForecast.current || {};
-  const temp = getTemp(current);
-  const wind = readNumber(current, ["windSpeed", "wind", "windSpeedMS"]);
-  const humidity = readNumber(current, ["humidity", "relativeHumidity"]);
-  const currentText = temp === null ? "—" : (temp > 0 ? "+" : "") + temp.toFixed(1).replace(".", ",") + " °C";
-  const cards = [
-    { label:"Lämpötila nyt", val:currentText, sub:wind === null ? "Foreca, reaaliaikainen" : "Tuuli " + wind.toFixed(1).replace(".", ",") + " m/s" },
-    { label:"Kosteus", val:humidity === null ? "—" : Math.round(humidity) + " %", sub:"Foreca, reaaliaikainen" },
-    { label:"Sääennusteen päivitys", val:"Saatavilla", sub:liveForecast.updated ? new Date(liveForecast.updated).toLocaleTimeString("fi-FI", {hour:"2-digit",minute:"2-digit"}) : "Worker-välimuisti" },
-    { label:"Auraustarve 24 h", val:"Avaa 24 h näkymä", sub:"Laske valitsemillasi raja-arvoilla" }
-  ];
-  document.getElementById("summary-cards").innerHTML = cards.map(c => `<div class="card"><div class="card-label">${c.label}</div><div class="card-val">${c.val}</div><div class="card-sub">${c.sub}</div></div>`).join("");
-  const rows = (liveForecast.forecast || []).slice(0,12);
-  document.getElementById("hourly-body").innerHTML = rows.map(h => {
-    const t=getTemp(h), p=getPrecip(h), sn=getSnow(h);
-    const type = h.symbolPhrase || h.precipitationType || h.symbol || "—";
-    const risk = hourNeedsPlowing(h);
-    return `<tr><td><strong>${formatHour(h)}</strong></td><td>${t === null ? "—" : t.toFixed(1).replace(".",",") + " °C"}</td><td>${p === null ? String(type) : p.toFixed(1).replace(".",",") + " mm · " + String(type)}</td><td>${sn === null ? "—" : sn.toFixed(1).replace(".",",") + " cm"}</td><td><span class="badge badge-${risk ? "danger" : "ok"}">${risk ? "Seurattava" : "Matala"}</span></td><td>${risk ? "Tarkista aurausvalmius" : "Seuranta"}</td></tr>`;
-  }).join("");
-  const subtitle = document.querySelector("header .subtitle");
-  if (subtitle) subtitle.textContent = "Kunnossapidon sääseuranta • Foreca: " + weatherData[currentCity].name + (liveForecast.updated ? " • Päivitetty " + new Date(liveForecast.updated).toLocaleString("fi-FI") : "");
+function setStatus(message){const el=document.getElementById("settings-save-status");if(el)el.textContent=message;}
+function setNotificationSoundStatus(message){
+  const el=document.getElementById("notification-sound-status");
+  if(el)el.textContent=message;
 }
-
-function renderPlowPage() {
-  const forecast = liveForecast?.forecast;
-  if (!Array.isArray(forecast) || !forecast.length) {
-    document.getElementById("plow-percent").textContent = "— %";
-    document.getElementById("plow-label").textContent = "Ennustetietoja ei saatavilla";
-    document.getElementById("plow-detail").textContent = "Tarkista Worker-yhteys tai yritä hetken kuluttua uudelleen.";
-    document.getElementById("plow-hourly-body").innerHTML = '<tr><td colspan="5">Tuntiennustetta ei saatu.</td></tr>';
+function renderNotificationSoundName(){
+  const el=document.getElementById("notification-sound-name");
+  if(el)el.textContent=notificationSoundName?`Valittu tiedosto: ${notificationSoundName}`:"Käytössä selaimen oletusääni.";
+}
+function replaceNotificationSoundUrl(blob,name){
+  if(notificationSoundUrl)URL.revokeObjectURL(notificationSoundUrl);
+  notificationSoundUrl=blob?URL.createObjectURL(blob):null;
+  notificationSoundName=blob?(name||"Oma äänitiedosto"):"";
+  renderNotificationSoundName();
+}
+async function loadNotificationSound(){
+  try{
+    const saved=await dbGet("notification-sound");
+    if(saved&&saved.blob instanceof Blob)replaceNotificationSoundUrl(saved.blob,saved.name);
+    else replaceNotificationSoundUrl(null,"");
+  }catch(error){
+    replaceNotificationSoundUrl(null,"");
+    setNotificationSoundStatus("Tallennettua äänitiedostoa ei voitu lukea tästä selaimesta.");
+  }
+}
+async function handleNotificationSoundFile(input){
+  const file=input?.files?.[0];
+  if(!file)return;
+  const audioExtension=/\.(mp3|wav|m4a|aac|ogg|opus|webm|flac)$/i.test(file.name);
+  if(!(file.type||"").startsWith("audio/")&&!audioExtension){
+    setNotificationSoundStatus("Valitse äänitiedosto, esimerkiksi MP3, WAV, M4A tai OGG.");
+    input.value="";
     return;
   }
-  const next24 = forecast.slice(0, 24);
-  const flagged = next24.filter(hourNeedsPlowing).length;
-  const percent = Math.round(flagged / next24.length * 100);
-  const level = percent >= 66 ? "high" : percent <= 33 ? "low" : "medium";
-  const result = document.getElementById("plow-result");
-  result.className = "plow-result " + level;
-  document.getElementById("plow-percent").textContent = percent + " %";
-  document.getElementById("plow-label").textContent = level === "high" ? "Korkea auraustarpeen mahdollisuus" : level === "low" ? "Matala auraustarpeen mahdollisuus" : "Kohonnut auraustarpeen mahdollisuus";
-  document.getElementById("plow-detail").textContent = flagged + " / " + next24.length + " ennustetuntia täyttää valitut raja-arvot.";
-  document.getElementById("plow-hourly-body").innerHTML = next24.map(h => {
-    const temp=getTemp(h), precip=getPrecip(h), snow=getSnow(h), yes=hourNeedsPlowing(h);
-    return `<tr><td><strong>${formatHour(h)}</strong></td><td>${temp === null ? "—" : temp.toFixed(1).replace(".",",") + " °C"}</td><td>${precip === null ? "—" : precip.toFixed(1).replace(".",",") + " mm"}</td><td>${snow === null ? "—" : snow.toFixed(1).replace(".",",") + " cm"}</td><td class="${yes ? "signal-yes" : "signal-no"}">${yes ? "Auraussignaali" : "Ei signaalia"}</td></tr>`;
-  }).join("");
-  document.getElementById("plow-updated").textContent = "Kaupunki: " + weatherData[currentCity].name + " • Ennuste päivitetty: " + (liveForecast.updated ? new Date(liveForecast.updated).toLocaleString("fi-FI") : "—");
-}
-async function loadLiveForecast() {
-  document.getElementById("plow-label").textContent = "Haetaan ajantasaista ennustetta…";
-  try {
-    const response = await fetch(`${WORKER_BASE}/api/foreca?city=${encodeURIComponent(currentCity)}&t=${Date.now()}`, { cache:"no-store" });
-    if (!response.ok) throw new Error("HTTP " + response.status);
-    liveForecast = await response.json();
-    renderLiveWeather();
-    renderPlowPage();
-  } catch (error) {
-    document.getElementById("plow-label").textContent = "Sääennusteen haku epäonnistui";
-    document.getElementById("plow-detail").textContent = error.message;
+  if(file.size>20*1024*1024){
+    setNotificationSoundStatus("Tiedosto on yli 20 Mt. Valitse pienempi äänitiedosto.");
+    input.value="";
+    return;
+  }
+  try{
+    await dbSet("notification-sound",{name:file.name,type:file.type||"",blob:file,savedAt:new Date().toISOString()});
+    replaceNotificationSoundUrl(file,file.name);
+    setNotificationSoundStatus("Ääni tallennettu tähän laitteeseen. Paina Esikuuntele ääni -painiketta testataksesi sen.");
+  }catch(error){
+    setNotificationSoundStatus("Äänitiedoston tallennus epäonnistui: "+(error.message||"tuntematon virhe"));
+  }finally{
+    input.value="";
   }
 }
-try {
-  const saved = JSON.parse(localStorage.getItem("auraus_plow_settings") || "null");
-  if (saved) plowSettings = { ...plowSettings, ...saved };
-} catch(e) {}
-["snow-limit","precip-limit","temp-limit"].forEach((id, i) => {
-  document.getElementById(id).value = [plowSettings.snow, plowSettings.precip, plowSettings.temp][i];
-});
-updatePlowSettings();
-
-function getLogs() {
-  try {
-    return JSON.parse(localStorage.getItem("auraus_logs") || "[]");
-  } catch (e) {
-    return [];
+function previewNotificationSound(){
+  if(!notificationSoundUrl){
+    setNotificationSoundStatus("Valitse ensin oma äänitiedosto.");
+    return;
+  }
+  const audio=new Audio(notificationSoundUrl);
+  audio.preload="auto";
+  audio.volume=0.9;
+  const playPromise=audio.play();
+  if(playPromise&&typeof playPromise.then==="function"){
+    playPromise.then(()=>setNotificationSoundStatus("Äänen esikuuntelu käynnissä."))
+      .catch(()=>setNotificationSoundStatus("Selain esti äänen toiston. Paina Esikuuntele-painiketta uudelleen tai kokeile MP3-/M4A-tiedostoa."));
+  }
+  audio.addEventListener("ended",()=>{audio.src="";});
+}
+async function playCustomNotificationSound(){
+  if(!notificationSoundUrl)return false;
+  const audio=new Audio(notificationSoundUrl);
+  audio.volume=0.9;
+  try{
+    await audio.play();
+    return true;
+  }catch(error){
+    setNotificationSoundStatus("Selain esti automaattisen äänen. Kokeile Esikuuntele-painiketta kerran.");
+    return false;
   }
 }
-
-function saveLogs(logs) {
-  try {
-    localStorage.setItem("auraus_logs", JSON.stringify(logs));
-  } catch (e) {}
+async function clearNotificationSound(){
+  try{
+    await dbDelete("notification-sound");
+    replaceNotificationSoundUrl(null,"");
+    setNotificationSoundStatus("Oma ääni poistettu. Käytössä selaimen ja laitteen oletusilmoitusääni.");
+  }catch(error){
+    setNotificationSoundStatus("Oletusääneen vaihtaminen epäonnistui: "+(error.message||"tuntematon virhe"));
+  }
 }
-
-function addLog() {
-  const type = document.getElementById("log-type").value;
-  const noteInput = document.getElementById("log-note");
-  const note = noteInput.value.trim();
-  if (!note) return;
-  const now = new Date();
-  const timeStr = now.toLocaleDateString("fi-FI", { day: "numeric", month: "numeric" }) + " klo " +
-                  now.toLocaleTimeString("fi-FI", { hour: "2-digit", minute: "2-digit" });
-  const logs = getLogs();
-  logs.unshift({
-    id: Date.now(),
-    city: weatherData[currentCity].name,
-    type,
-    note,
-    time: timeStr
+function updateRuntimeStatus(){
+  const el=document.getElementById("alert-runtime-status");if(!el)return;
+  if(!("Notification" in window))el.textContent="Selain ei tue ilmoituksia.";
+  else if(Notification.permission==="granted")el.textContent="Ilmoitukset sallittu tässä selaimessa. Tarkistus 2 minuutin välein sivun ollessa aktiivinen.";
+  else if(Notification.permission==="denied")el.textContent="Ilmoitukset on estetty. Salli ne selaimen osoiterivin sivustoasetuksista.";
+  else el.textContent="Salli ilmoitukset yllä olevasta painikkeesta.";
+}
+function setCityLoadingState(city){
+  const label=CITY[city].name;
+  const status=document.getElementById("live-weather-status");
+  if(status)status.textContent=`Haetaan ${label}:n FMI-mittauksia…`;
+  document.getElementById("live-temp").textContent="—";
+  document.getElementById("live-snow").textContent="—";
+  document.getElementById("live-temp-time").textContent="Haetaan mittausta…";
+  document.getElementById("live-snow-time").textContent="Etsitään lumensyvyyttä mittaava asema…";
+  document.getElementById("road-weather-status").textContent=`Haetaan ${label}:n lähintä tiesääasemaa…`;
+  document.getElementById("road-weather-cards").innerHTML="";
+  document.getElementById("hourly-body").innerHTML='<tr><td colspan="6">Haetaan tuntiennustetta…</td></tr>';
+}
+function fmiUrl(city,query,params,extra={}){
+  const u=new URL(FMI);
+  const args={service:"WFS",version:"2.0.0",request:"getFeature",storedquery_id:query,place:CITY[city].place,parameters:params,...extra};
+  // When querying a station by FMISID, do not also send a city/place selector.
+  // FMI's station-specific requests should use the station ID alone.
+  if(extra.fmisid)delete args.place;
+  Object.entries(args).forEach(([k,v])=>{if(v!==undefined&&v!==null)u.searchParams.set(k,v);});
+  return u.toString();
+}
+function parseTimeValuePairs(xmlText){
+  const xml=new DOMParser().parseFromString(xmlText,"application/xml");
+  if(xml.querySelector("parsererror"))throw new Error("FMI palautti virheellisen XML-vastauksen.");
+  const exceptionText=[...xml.getElementsByTagNameNS("*","ExceptionText")].map(n=>n.textContent.trim()).filter(Boolean);
+  if(exceptionText.length)throw new Error("FMI: "+exceptionText.join("; "));
+  const output={};
+  for(const member of [...xml.getElementsByTagNameNS("*","member")]){
+    const prop=member.getElementsByTagNameNS("*","observedProperty")[0];
+    // FMI puts the observed-property URL in the namespaced xlink:href
+    // attribute. getAttribute("href") silently returns null for xlink:href,
+    // which previously caused every temperature and snow series to be skipped.
+    const href=(prop?.getAttributeNS("http://www.w3.org/1999/xlink","href")||
+      prop?.getAttribute("xlink:href")||prop?.getAttribute("href")||"")+" "+(prop?.textContent||"");
+    const key=href.match(/temperature|t2m/i)?"temperature":
+      href.match(/snow_aws|snowdepth|(?:[?&]param=|\/|^)snow(?:[&#/ ]|$)/i)?"snowdepth":
+      href.match(/precipitation/i)?"precipitation":
+      href.match(/weather.?symbol|weather.?code/i)?"weather":
+      href.match(/windspeed/i)?"wind":null;
+    if(!key)continue;
+    const points=[...member.getElementsByTagNameNS("*","MeasurementTVP")].map(node=>({
+      time:node.getElementsByTagNameNS("*","time")[0]?.textContent?.trim(),
+      value:Number(node.getElementsByTagNameNS("*","value")[0]?.textContent?.trim())
+    })).filter(x=>x.time&&Number.isFinite(x.value));
+    if(points.length){
+      output[key]??=[];
+      output[key].push(...points);
+    }
+  }
+  for(const key of Object.keys(output)){
+    output[key].sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));
+  }
+  return output;
+}
+async function fetchFmiObservations(city){
+  // Use a known weather station for each city rather than FMI's unreliable
+  // place-name lookup. Riihimäki uses nearby Hyvinkää Hyvinkäänkylä (FMISID 101130).
+  const station=FMI_STATIONS[city];
+  const query="fmi::observations::weather::timevaluepair";
+  const dailyQuery="fmi::observations::weather::daily::timevaluepair";
+  const requestXml=async(url)=>{
+    const res=await fetch(url,{cache:"no-store"});
+    if(!res.ok)throw new Error("FMI HTTP "+res.status);
+    return parseTimeValuePairs(await res.text());
+  };
+  const now=new Date(),start=new Date(now.getTime()-48*60*60*1000);
+  const iso=x=>x.toISOString();
+  const stationParams={fmisid:station.fmisid,place:null,starttime:iso(start),endtime:iso(now)};
+  const [temperatureResult,snowAwsResult,dailySnowResult]=await Promise.allSettled([
+    requestXml(fmiUrl(city,query,"t2m",stationParams)).then(x=>x.temperature||[]),
+    requestXml(fmiUrl(city,query,"snow_aws",stationParams)).then(x=>x.snowdepth||[]),
+    requestXml(fmiUrl(city,dailyQuery,"snow",{
+      fmisid:station.fmisid,place:null,starttime:iso(start),endtime:iso(now)
+    })).then(x=>x.snowdepth||[])
+  ]);
+  const latestOf=arr=>arr&&arr.length?arr.slice().sort((a,b)=>Date.parse(b.time)-Date.parse(a.time))[0]:null;
+  const temperature=temperatureResult.status==="fulfilled"?latestOf(temperatureResult.value):null;
+  const autoSnow=snowAwsResult.status==="fulfilled"?latestOf(snowAwsResult.value):null;
+  const dailySnow=dailySnowResult.status==="fulfilled"?latestOf(dailySnowResult.value):null;
+  // Choose whichever FMI snow observation is newer. Label daily fallback data
+  // clearly so it cannot be mistaken for a sub-hourly automatic sensor reading.
+  const snowCandidates=[
+    ...(autoSnow?[{point:autoSnow,source:"automaattinen FMI-lumensyvyysanturi"}]:[]),
+    ...(dailySnow?[{point:dailySnow,source:"FMI:n päivittäinen lumensyvyysmittaus"}]:[])
+  ].sort((a,b)=>Date.parse(b.point.time)-Date.parse(a.point.time));
+  const snowdepth=snowCandidates[0]?.point||null;
+  const snowSource=snowCandidates[0]?.source||"FMI";
+  const snowAgeMs=snowdepth?Math.max(0,now.getTime()-Date.parse(snowdepth.time)):Infinity;
+  const snowIsFresh=!!snowdepth && snowAgeMs<=MAX_SNOW_AGE_MS;
+  if(!temperature&&!snowdepth){
+    const reason=[
+      ...(temperatureResult.status==="rejected"?[temperatureResult.reason?.message]:[]),
+      ...(snowAwsResult.status==="rejected"?[snowAwsResult.reason?.message]:[]),
+      ...(dailySnowResult.status==="rejected"?[dailySnowResult.reason?.message]:[])
+    ].filter(Boolean).join("; ");
+    throw new Error(reason||"FMI ei palauttanut lämpötila- eikä lumensyvyyshavaintoja.");
+  }
+  const snowErrors=[snowAwsResult,dailySnowResult].filter(x=>x.status==="rejected").map(x=>x.reason?.message);
+  return {
+    temperature,snowdepth,snowIsFresh,snowAgeMs,snowSource,
+    snowStationName:station.name,snowStationDistance:station.distanceLabel,
+    temperatureError:temperatureResult.status==="rejected"?temperatureResult.reason?.message:null,
+    snowError:snowdepth?null:(snowErrors.join("; ")||"Asemalta ei löytynyt lumensyvyyshavaintoa.")
+  };
+}
+async function fetchFmiForecast(city){
+  const url=fmiUrl(city,"fmi::forecast::harmonie::surface::point::timevaluepair","Temperature,Precipitation1h,WeatherSymbol3,WindSpeedMS");
+  const res=await fetch(url,{cache:"no-store"});
+  if(!res.ok)throw new Error("FMI ennustevirhe HTTP "+res.status);
+  return parseTimeValuePairs(await res.text());
+}
+function haversineKm(lat1,lon1,lat2,lon2){
+  const rad=x=>x*Math.PI/180,R=6371;
+  const dLat=rad(lat2-lat1),dLon=rad(lon2-lon1);
+  const a=Math.sin(dLat/2)**2+Math.cos(rad(lat1))*Math.cos(rad(lat2))*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.sqrt(a));
+}
+async function fetchDigitraffic(city){
+  const headers={"Digitraffic-User":"auraussovellus-personal-web"};
+  const stationsRes=await fetch(DIGITRAFFIC+"/stations",{headers,cache:"no-store"});
+  if(!stationsRes.ok)throw new Error("Digitraffic-asemahaku HTTP "+stationsRes.status);
+  const stations=await stationsRes.json();
+  const features=stations.features||[];
+  const cityInfo=CITY[city];
+  const nearest=features.map(f=>{
+    const [lon,lat]=f.geometry?.coordinates||[];
+    return {...f,distanceKm:haversineKm(cityInfo.lat,cityInfo.lon,lat,lon)};
+  }).filter(f=>Number.isFinite(f.distanceKm)&&f.properties?.collectionStatus==="GATHERING")
+   .sort((a,b)=>a.distanceKm-b.distanceKm)[0];
+  if(!nearest)throw new Error("Lähintä toiminnassa olevaa tiesääasemaa ei löytynyt.");
+  const stationId=nearest.properties.id;
+  // Fetch the selected station directly. Comparing station IDs numerically breaks
+  // for IDs such as "kt50", which are alphanumeric.
+  const dataRes=await fetch(DIGITRAFFIC+"/stations/"+encodeURIComponent(stationId)+"/data",{headers,cache:"no-store"});
+  if(!dataRes.ok)throw new Error("Digitraffic-aseman mittausdata HTTP "+dataRes.status);
+  const record=await dataRes.json();
+  const sensorsRes=await fetch(DIGITRAFFIC+"/sensors",{headers,cache:"force-cache"});
+  const sensors=sensorsRes.ok?await sensorsRes.json():{sensors:[]};
+  return {station:nearest,record,sensors};
+}
+function renderRoadWeather(city,road){
+  const status=document.getElementById("road-weather-status"),cards=document.getElementById("road-weather-cards");
+  if(!road){status.textContent="Tiesääasematietoa ei saatavilla.";return;}
+  const props=road.station.properties,record=road.record;
+  const values=record?.sensorValues||record?.properties?.sensorValues||record?.data?.sensorValues||[];
+  const sensorList=road.sensors?.sensors||road.sensors?.features||[];
+  const label=v=>v.sensorNameFi||v.nameFi||v.sensorName||v.name||sensorList.find(x=>String(x.id)===String(v.sensorId??v.id))?.nameFi||sensorList.find(x=>String(x.id)===String(v.sensorId??v.id))?.name||("Anturi "+(v.sensorId??v.id??""));
+  const value=v=>v.sensorValue??v.value;
+  const wanted=values.filter(v=>/pinta|tie|vesi|sade|ilma|lumi|kitka|jää/i.test(label(v)) && !/derivaat|muutosnopeus|rate of change/i.test(label(v)));
+  cards.innerHTML=wanted.slice(0,8).map(v=>`<div class="card"><div class="card-label">${escapeHtml(label(v))}</div><div class="card-val">${Number.isFinite(Number(value(v)))?Number(value(v)).toLocaleString("fi-FI",{maximumFractionDigits:1}):"—"}</div><div class="card-sub">${escapeHtml(v.unit||"")}</div></div>`).join("")||'<div class="card-sub">Aseman mittausarvot eivät juuri nyt olleet saatavilla.</div>';
+  const updated=record?.measuredLocalTime||record?.dataUpdatedTime||props.dataUpdatedTime||"mittausaika ei saatavilla";
+  status.textContent=`Lähin aktiivinen asema: ${props.name||props.id} · ${road.station.distanceKm.toFixed(1)} km · ${updated}`;
+}
+function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function renderForecast(data){
+  const body=document.getElementById("hourly-body");
+  if(!body)return;
+  const temps=data.temperature||[],prec=data.precipitation||[],weather=data.weather||[],wind=data.wind||[];
+  const rows=temps.slice(0,24).map((t,i)=>{
+    const at=new Date(t.time).toLocaleString("fi-FI",{weekday:"short",hour:"2-digit",minute:"2-digit"});
+    const p=prec.find(x=>x.time===t.time)?.value;
+    const w=weather.find(x=>x.time===t.time)?.value;
+    const ws=wind.find(x=>x.time===t.time)?.value;
+    const precipText=p==null?"—":p.toFixed(1)+" mm";
+    const weatherText=w==null?"—":"Sääsymboli "+w;
+    const caution=(t.value<=1&&p>0)? "Mahdollinen liukkaus – tarkista tiesääasema" : (p>0?"Sade mahdollinen":"Ei ennustettua sadetta");
+    return `<tr><td>${at}</td><td>${t.value.toFixed(1)} °C</td><td>${weatherText}, ${precipText}</td><td>Ei saatavilla</td><td>${t.value<=1&&p>0?"Kohonnut (malliarvio)":"Ei määritetty"}</td><td>${caution}</td></tr>`;
   });
-  saveLogs(logs);
-  noteInput.value = "";
-  renderLogs();
+  body.innerHTML=rows.join("")||'<tr><td colspan="6">FMI ei palauttanut tuntiennustetta.</td></tr>';
 }
-
-function deleteLog(id) {
-  const logs = getLogs().filter(l => l.id !== id);
-  saveLogs(logs);
-  renderLogs();
+async function dbOpen(){
+  return new Promise((resolve,reject)=>{
+    const req=indexedDB.open("auraus-web-state",1);
+    req.onupgradeneeded=()=>req.result.createObjectStore("state");
+    req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+  });
 }
-
-function renderLogs() {
-  const listEl = document.getElementById("log-list");
-  const logs = getLogs();
-  if (logs.length === 0) {
-    listEl.innerHTML = `<li style="color: var(--muted); font-size: 0.85rem;">Ei vielä kirjattuja toimenpiteitä.</li>`;
-    return;
+async function dbGet(key){
+  const db=await dbOpen();return new Promise(resolve=>{
+    const req=db.transaction("state","readonly").objectStore("state").get(key);
+    req.onsuccess=()=>resolve(req.result||0);req.onerror=()=>resolve(0);
+  });
+}
+async function dbSet(key,value){
+  const db=await dbOpen();return new Promise(resolve=>{
+    const tx=db.transaction("state","readwrite");tx.objectStore("state").put(value,key);
+    tx.oncomplete=resolve;tx.onerror=resolve;
+  });
+}
+async function dbDelete(key){
+  const db=await dbOpen();return new Promise((resolve,reject)=>{
+    const tx=db.transaction("state","readwrite");tx.objectStore("state").delete(key);
+    tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error||new Error("IndexedDB-virhe"));
+  });
+}
+async function evaluateAlerts(city,obs){
+  const cfg=alertSettings[city];
+  if(!cfg.enabled)return;
+  const snow=obs.snowdepth;
+  if(!snow||!obs.snowIsFresh)return;
+  const above=snow.value>=cfg.snowCm;
+  const active=await dbGet(city+":snow-active");
+  if(above&&!active){
+    const muted=await dbGet(city+":muted-until");
+    if(Date.now()>=muted){
+      // Custom file playback is available while this page is open. The browser's
+      // native notification sound remains controlled by the operating system.
+      const customSoundPlayed=await playCustomNotificationSound();
+      if(("Notification" in window)&&Notification.permission==="granted"&&("serviceWorker" in navigator)){
+        try{
+          const reg=await navigator.serviceWorker.ready;
+          await reg.showNotification("Aurausovellus – lumihälytys",{
+            body:`${CITY[city].name}: mitattu lumensyvyys ${snow.value.toFixed(1)} cm (raja ${cfg.snowCm} cm).`,
+            icon:"assets/icon-192.png",badge:"assets/icon-192.png",tag:"snow-"+city,renotify:false,requireInteraction:true,
+            silent:customSoundPlayed,
+            actions:[{action:"mute",title:`Mykistä ${formatMute(cfg.muteMinutes)}`}],
+            data:{city,muteMinutes:cfg.muteMinutes}
+          });
+        }catch(error){
+          console.warn("Selainilmoituksen näyttäminen epäonnistui:",error);
+        }
+      }
+    }
   }
-  listEl.innerHTML = logs.map(l => `
-    <li class="log-item">
-      <div>
-        <strong>[${l.city}] ${l.type}:</strong> ${l.note}
-        <span style="color: var(--muted); font-size: 0.8rem; margin-left: 6px;">(${l.time})</span>
-      </div>
-      <button class="del-btn" onclick="deleteLog(${l.id})" title="Poista">✕</button>
-    </li>
-  `).join("");
+  await dbSet(city+":snow-active",above);
+}
+function formatMute(m){return m>=60&&m%60===0?(m/60)+" h":m+" min";}
+
+
+function formatCounterCm(value){
+  return Number.isFinite(Number(value))?Number(value).toFixed(1).replace(".",",")+" cm":"—";
+}
+function renderSnowCounter(payload){
+  snowCounterPayload=payload||null;
+  const session=payload?.session||null;
+  const active=!!session?.active;
+  const pill=document.getElementById("snow-counter-pill");
+  const amount=document.getElementById("snow-counter-amount");
+  const state=document.getElementById("snow-counter-state");
+  const baseline=document.getElementById("snow-counter-baseline");
+  const baselineTime=document.getElementById("snow-counter-baseline-time");
+  const latestValue=document.getElementById("snow-counter-latest");
+  const latestTime=document.getElementById("snow-counter-latest-time");
+  const startButton=document.getElementById("snow-counter-start");
+  const stopButton=document.getElementById("snow-counter-stop");
+  const error=document.getElementById("snow-counter-error");
+  if(!pill||!amount||!state)return;
+  pill.textContent=active?"Laskenta käynnissä":session?"Laskenta pysäytetty":"Ei aktiivinen";
+  pill.classList.toggle("active",active);
+  amount.textContent=session?formatCounterCm(session.newSnowCm):"— cm";
+  state.textContent=!session?"Aloita laskenta, kun haluat seurata uutta lunta.":active?"Seuranta jatkuu palvelimella myös silloin, kun selain on suljettu.":"Laskenta on pysäytetty. Viimeinen tulos on tallessa.";
+  baseline.textContent=session?formatCounterCm(session.baselineDepthCm):"—";
+  baselineTime.textContent=session?.baselineObservedAt?"Havainto "+new Date(session.baselineObservedAt).toLocaleString("fi-FI"):"Ei lähtötasoa";
+  latestValue.textContent=session?formatCounterCm(session.latestDepthCm):"—";
+  const age=payload?.sampleAgeMinutes!=null&&Number.isFinite(Number(payload.sampleAgeMinutes))?Math.max(0,Math.round(payload.sampleAgeMinutes)):null;
+  latestTime.textContent=session?.lastSampleAt?new Date(session.lastSampleAt).toLocaleString("fi-FI")+(age!==null?` · ${age} min sitten`:""):"Ei mittausta";
+  startButton.disabled=snowCounterBusy;
+  stopButton.disabled=snowCounterBusy||!active;
+  startButton.textContent=active?"Aloita uusi laskenta (nollaa)":"Aloita uusi laskenta";
+  const parts=[];
+  const ageLabel=minutes=>minutes==null?"—":minutes<60?`${Math.round(minutes)} min`:`${Math.floor(minutes/60)} h ${Math.round(minutes%60)} min`;
+  const baselineAge=payload?.baselineAgeMinutes??session?.baselineAgeMinutes??null;
+  const lastCheck=session?.lastCheckedAt?new Date(session.lastCheckedAt).toLocaleString("fi-FI"):null;
+  if(session?.stationName)parts.push(`Asema: ${session.stationName} (${session.stationId})`);
+  if(session?.baselineObservedAt&&baselineAge!==null&&baselineAge>30)parts.push(`VAROITUS: lähtötason havainto oli aloitushetkellä ${ageLabel(session.baselineAgeMinutes)} vanha (${new Date(session.baselineObservedAt).toLocaleString("fi-FI")}). Laskenta käynnistyi silti. Aloitusta edeltänyt lumisade voi sisältyä lähtötasoon.`);
+  if(session?.lastError)parts.push("Viimeisin taustapäivitys: "+session.lastError);
+  if(session?.lastCheckStatus==="no_new_observation")parts.push("Viimeisellä tarkistuksella ei ollut uutta FMI-lumensyvyyshavaintoa; edellinen arvo säilytetään.");
+  if(session?.lastSampleAt&&age!==null&&age>30)parts.push(`Viimeisin FMI:n mittaus on ${ageLabel(age)} vanha. Cloudflare tarkisti FMI:n viimeksi ${lastCheck||"tuntemattomaan aikaan"}; tarkistus ei tarkoita, että FMI olisi julkaissut uuden mittauksen.`);
+  else if(lastCheck)parts.push(`FMI tarkistettu palvelimelta: ${lastCheck}.`);
+  if(session?.startedAt)parts.push("Laskenta aloitettu "+new Date(session.startedAt).toLocaleString("fi-FI"));
+  if(snowCounterActionError)parts.push(snowCounterActionError);
+  error.textContent=parts.join(" · ");
+  error.classList.toggle("snow-counter-warning",!!session?.lastError||(age!==null&&age>30)||(baselineAge!==null&&baselineAge>30));
+}
+async function refreshSnowCounter(city=currentCity){
+  const requestId=++snowCounterRequestSequence;
+  try{
+    const response=await fetch(`${SNOW_COUNTER_URL}?city=${encodeURIComponent(city)}`,{cache:"no-store"});
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||`Laskurin tila HTTP ${response.status}`);
+    if(requestId===snowCounterRequestSequence&&city===currentCity)renderSnowCounter(data);
+  }catch(error){
+    if(requestId===snowCounterRequestSequence&&city===currentCity){
+      const target=document.getElementById("snow-counter-error");
+      if(target)target.textContent="Laskurin tilaa ei saatu haettua: "+error.message;
+    }
+  }
+}
+async function startSnowCounter(){
+  const city=currentCity;
+  if(snowCounterPayload?.active&&!confirm("Aloitetaanko uusi laskenta? Aiempi laskenta päätetään ja sen lukema nollautuu."))return;
+  snowCounterBusy=true;
+  renderSnowCounter(snowCounterPayload);
+  const status=document.getElementById("snow-counter-state");
+  if(status)status.textContent="Haetaan viimeisintä saatavilla olevaa FMI-lähtötasoa…";
+  try{
+    const response=await fetch(`${SNOW_COUNTER_URL}/start?city=${encodeURIComponent(city)}`,{method:"POST",cache:"no-store"});
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||`Laskennan aloitus epäonnistui (HTTP ${response.status})`);
+    snowCounterActionError="";
+    if(city===currentCity)renderSnowCounter(data);
+  }catch(error){
+    snowCounterActionError="Laskentaa ei voitu aloittaa: "+error.message;
+    const target=document.getElementById("snow-counter-error");
+    if(target)target.textContent=snowCounterActionError;
+    if(status)status.textContent="Laskenta ei käynnistynyt. Tarkista FMI:n lumensyvyysaseman tiedot.";
+  }finally{
+    snowCounterBusy=false;
+    if(city===currentCity)await refreshSnowCounter(city);
+  }
+}
+async function stopSnowCounter(){
+  const city=currentCity;
+  snowCounterBusy=true;
+  renderSnowCounter(snowCounterPayload);
+  try{
+    const response=await fetch(`${SNOW_COUNTER_URL}/stop?city=${encodeURIComponent(city)}`,{method:"POST",cache:"no-store"});
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||`Laskennan pysäytys epäonnistui (HTTP ${response.status})`);
+    snowCounterActionError="";
+    if(city===currentCity)renderSnowCounter(data);
+  }catch(error){
+    snowCounterActionError="Laskentaa ei voitu pysäyttää: "+error.message;
+    const target=document.getElementById("snow-counter-error");
+    if(target)target.textContent=snowCounterActionError;
+  }finally{
+    snowCounterBusy=false;
+    if(city===currentCity)await refreshSnowCounter(city);
+  }
 }
 
-selectCity("vantaa");
-renderLogs();
+async function fetchForecaCached(city){
+  const res=await fetch(`${FORECA_WORKER_URL}/api/foreca?city=${encodeURIComponent(city)}`,{cache:"no-store"});
+  if(!res.ok)throw new Error(`Foreca-välimuisti HTTP ${res.status}`);
+  return res.json();
+}
+function renderForecaForecast(snapshot){
+  plowForecast=snapshot.forecast||[];
+  renderPlowForecast();
+  const body=document.getElementById("hourly-body");
+  if(!body)return;
+  const rows=(snapshot.forecast||[]).slice(0,24).map(hour=>{
+    const time=hour.time?new Date(hour.time).toLocaleString("fi-FI",{weekday:"short",hour:"2-digit",minute:"2-digit"}):"—";
+    const temp=Number.isFinite(Number(hour.temperature))?Number(hour.temperature).toFixed(1)+" °C":"—";
+    const precip=Number.isFinite(Number(hour.precipAccum))?Number(hour.precipAccum).toFixed(1)+" mm":"—";
+    const probability=Number.isFinite(Number(hour.precipProb))?Number(hour.precipProb)+" %":"—";
+    const symbol=hour.symbolPhrase||hour.symbol||"—";
+    const snow="Ei saatavilla";
+    const risk=(Number(hour.temperature)<=1&&Number(hour.precipAccum)>0)?"Mahdollinen liukkaus":"Ei määritetty";
+    const advice=(Number(hour.temperature)<=1&&Number(hour.precipAccum)>0)?"Tarkista tiesääaseman olosuhteet":"Seuraa ennustetta";
+    return `<tr><td>${time}</td><td>${temp}</td><td>${escapeHtml(symbol)} · ${precip} (${probability})</td><td>${snow}</td><td>${risk}</td><td>${advice}</td></tr>`;
+  });
+  body.innerHTML=rows.join("")||'<tr><td colspan="6">Foreca ei palauttanut tuntiennustetta.</td></tr>';
+  const status=document.getElementById("live-weather-status");
+  const forecaUpdated=snapshot.updatedAt||snapshot.updated||null;
+  if(status)status.textContent+=forecaUpdated?` · Foreca päivitetty ${new Date(forecaUpdated).toLocaleString("fi-FI")}`:" · Foreca-ennuste vastaanotettu";
+}
+
+
+let plowForecast=[];
+function plowSettings(){try{return JSON.parse(localStorage.getItem("auraus-plow-settings")||"{}")[currentCity]||{prob:50,precip:0.5,temp:1};}catch(e){return {prob:50,precip:0.5,temp:1};}}
+function loadPlowSettings(){const s=plowSettings();document.getElementById("plow-snow").value=s.prob;document.getElementById("plow-precip").value=s.precip;document.getElementById("plow-temp").value=s.temp;updatePlowSettings(false);}
+function updatePlowSettings(save=true){const prob=Number(document.getElementById("plow-snow").value),precip=Number(document.getElementById("plow-precip").value),temp=Number(document.getElementById("plow-temp").value);document.getElementById("plow-snow-label").textContent=prob+" %";document.getElementById("plow-precip-label").textContent=precip.toFixed(1).replace(".",",")+" mm";document.getElementById("plow-temp-label").textContent=(temp>0?"+":"")+temp+" °C";if(save){let all={};try{all=JSON.parse(localStorage.getItem("auraus-plow-settings")||"{}");}catch(e){}all[currentCity]={prob,precip,temp};localStorage.setItem("auraus-plow-settings",JSON.stringify(all));}renderPlowForecast();}
+function renderPlowForecast(){const body=document.getElementById("plow-hours");if(!body)return;const prob=Number(document.getElementById("plow-snow").value),precip=Number(document.getElementById("plow-precip").value),temp=Number(document.getElementById("plow-temp").value);const rows=plowForecast.slice(0,24);if(!rows.length){body.innerHTML='<tr><td colspan="5">Tuntiennustetta ei ole vielä saatavilla.</td></tr>';document.getElementById("plow-overall").textContent="—";return;}let hits=0;const html=rows.map(h=>{const t=Number(h.temperature),p=Number(h.precipAccum),chance=Number(h.precipProb);const hit=Number.isFinite(t)&&Number.isFinite(p)&&Number.isFinite(chance)&&t<=temp&&p>=precip&&chance>=prob;if(hit)hits++;const pct=hit?100:0;const color=pct>=66?"#ef4444":pct<=33?"#10b981":"#f59e0b";return `<tr><td>${h.time?new Date(h.time).toLocaleString("fi-FI",{weekday:"short",hour:"2-digit",minute:"2-digit"}):"—"}</td><td>${Number.isFinite(t)?t.toFixed(1)+" °C":"—"}</td><td>${Number.isFinite(p)?p.toFixed(1)+" mm":"—"}</td><td>${Number.isFinite(chance)?chance+" %":"—"}</td><td style="color:${color};font-weight:700">${hit?"Ehdot täyttyvät":"Pieni"}</td></tr>`;}).join("");body.innerHTML=html;const score=Math.round(hits/rows.length*100);const color=score>=66?"#ef4444":score<=33?"#10b981":"#f59e0b";document.getElementById("plow-overall").textContent=score+" %";document.getElementById("plow-overall").style.color=color;document.getElementById("plow-summary").textContent=`${hits}/${rows.length} ennustetunnista täyttää asettamasi ehdot.`;}
+
+async function refreshLiveWeather(){
+  return refreshAllWeather();
+}
+async function refreshAllWeather(){
+  const sequence=++refreshSequence;
+  const city=currentCity;
+  const status=document.getElementById("live-weather-status");
+  if(status)status.textContent=`Haetaan ${CITY[city].name}:n FMI-mittauksia…`;
+
+  // Keep each city's alert observations current, but render only the currently
+  // selected city's data. The sequence check prevents a slower old request from
+  // overwriting the newly selected city.
+  const observationResults=await Promise.allSettled(["vantaa","riihimaki"].map(async c=>{
+    const obs=await fetchFmiObservations(c);latest[c]=obs;await evaluateAlerts(c,obs);return obs;
+  }));
+  if(sequence!==refreshSequence)return;
+  const selectedIndex=city==="vantaa"?0:1;
+  const selectedObs=observationResults[selectedIndex];
+  if(selectedObs.status==="fulfilled"){
+    const obs=selectedObs.value,t=obs.temperature,s=obs.snowdepth;
+    document.getElementById("live-temp").textContent=t?Number(t.value).toFixed(1).replace(".",",")+" °C":"—";
+    document.getElementById("live-snow").textContent=s?Number(s.value).toFixed(1).replace(".",",")+" cm":"—";
+    document.getElementById("live-temp-time").textContent=t?`Lähin lämpötilahavainto · ${new Date(t.time).toLocaleString("fi-FI")}`:(obs.temperatureError||"Ei lämpötilahavaintoa");
+    const snowAgeMin=s?Math.round((obs.snowAgeMs||0)/60000):null;
+    const snowFreshness=s?(obs.snowIsFresh?"tuore":"VANHENTUNUT · ei käytetä hälytyksissä")+` · ${snowAgeMin} min` : "";
+    document.getElementById("live-snow-time").textContent=s?`${obs.snowSource} · ${obs.snowStationName} (${obs.snowStationDistance}) · ${new Date(s.time).toLocaleString("fi-FI")} · ${snowFreshness}`:(obs.snowError||"Asemalta ei löytynyt lumensyvyyshavaintoa");
+    if(status)status.textContent=`${CITY[city].name}: FMI-mittaukset · lämpötila ja lumensyvyys haetaan erikseen · ${new Date().toLocaleTimeString("fi-FI")}`;
+  }else{
+    if(status)status.textContent=`${CITY[city].name}: FMI-mittaukset eivät onnistuneet: ${selectedObs.reason?.message||"tuntematon virhe"}`;
+  }
+
+  const results=await Promise.allSettled([fetchForecaCached(city),fetchFmiForecast(city),fetchDigitraffic(city)]);
+  if(sequence!==refreshSequence)return;
+  if(results[0].status==="fulfilled")renderForecaForecast(results[0].value);
+  else if(results[1].status==="fulfilled")renderForecast(results[1].value);
+  else document.getElementById("hourly-body").innerHTML=`<tr><td colspan="6">${CITY[city].name}: Foreca/FMI:n tuntiennustetta ei saatu.</td></tr>`;
+  if(results[2].status==="fulfilled")renderRoadWeather(city,results[2].value);
+  else document.getElementById("road-weather-status").textContent=`${CITY[city].name}: Digitraffic – ${results[2].reason?.message||"mittaustietoa ei saatu"}`;
+  await refreshSnowCounter(city);
+  const summary=document.getElementById("summary-cards");
+  const selected=latest[city];
+  if(summary&&selected){
+    const t=selected.temperature,s=selected.snowdepth;
+    summary.innerHTML=`<div class="card"><div class="card-label">Mitattu lämpötila</div><div class="card-val">${t?Number(t.value).toFixed(1)+" °C":"—"}</div><div class="card-sub">FMI · ${CITY[city].name}</div></div><div class="card"><div class="card-label">Lumensyvyys</div><div class="card-val">${s?Number(s.value).toFixed(1)+" cm":"—"}</div><div class="card-sub">FMI · ${selected.snowStationName||CITY[city].name} · ${selected.snowIsFresh?"tuore":"mittaus vanhentunut"} · kokonaislumensyvyys</div></div>`;
+  }
+}
+function initApp(){
+  loadAlertSettings();updateRuntimeStatus();
+  loadNotificationSound();
+  if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").then(updateRuntimeStatus).catch(()=>setStatus("Service workerin rekisteröinti epäonnistui."));
+  refreshAllWeather();
+  pollTimer=setInterval(()=>{if(document.visibilityState==="visible")refreshAllWeather();},POLL_MS);
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshAllWeather();});
+}
+window.addEventListener("load",initApp);
+
 </script>
 </body>
 </html>
