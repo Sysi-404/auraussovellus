@@ -69,3 +69,10 @@ The value is the greatest increase in measured ground snow depth since the basel
 - Background sampling no longer discards a chronologically newer observation just because it is older than 30 minutes. It deduplicates by measurement timestamp.
 - `GET /api/snow-counter/diagnostics?city=vantaa|riihimaki` reports the last 30 days of observation timestamps and measured gaps so the station's actual publishing rhythm can be inspected.
 - The 10-minute Cloudflare Cron is a polling interval, not a promise that FMI publishes a new snow-depth observation every 10 minutes.
+
+
+## Custom notification sound (v10)
+
+The alert settings include a local audio-file picker. Supported examples include MP3, WAV, M4A, AAC, OGG and WebM audio files up to 20 MB. The selected file is stored in this browser's IndexedDB and is not uploaded to Cloudflare. The preview button tests the selected file.
+
+When the website page is open, the custom sound is played for a newly triggered alert. Native notifications shown while the website is closed use the operating system/browser notification sound: standard Web Notifications do not expose an API to choose a custom audio file for a system notification. The selected custom sound therefore does not replace the device's notification sound when the browser is closed.

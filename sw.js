@@ -1,4 +1,4 @@
-const CACHE_NAME = "auraus-web-v9";
+const CACHE_NAME = "auraus-web-v10";
 const ASSETS = ["./","./index.html","./manifest.webmanifest","./assets/icon-192.png","./assets/icon-512.png"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(ASSETS))));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE_NAME).map(k=>caches.delete(k))))));

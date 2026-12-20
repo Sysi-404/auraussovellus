@@ -5,7 +5,9 @@ const CITIES = {
   riihimaki: "24.7771,60.7372"
 };
 const SNOW_STATIONS = {
-  vantaa: { fmisid: "100968", name: "Helsinki-Vantaa lentoasema" },
+  // Vantaa uses the verified 10-minute Hyvinkää Hyvinkäänkylä snow-depth feed as a regional proxy.
+  // This is NOT a station inside Vantaa; the UI should identify it as Hyvinkää data.
+  vantaa: { fmisid: "101130", name: "Hyvinkää Hyvinkäänkylä (Vantaa regional proxy)" },
   riihimaki: { fmisid: "101130", name: "Hyvinkää Hyvinkäänkylä" }
 };
 const CACHE_TTL = 24 * 60 * 60;
@@ -158,6 +160,20 @@ async function latestFmiSnowObservation(city) {
     }
   }
   throw new Error(`FMI ei palauttanut snow_aws-lukemia asemalta ${SNOW_STATIONS[city].name} (${SNOW_STATIONS[city].fmisid}) viimeisen vuoden ajalta.`);
+}
+
+async function latestSnowDepth(city) {
+  const sample = await latestFmiSnowObservation(city);
+  return {
+    city,
+    stationId: sample.stationId,
+    stationName: sample.stationName,
+    source: "FMI WFS snow_aws",
+    snowDepthCm: sample.depthCm,
+    observedAt: sample.time,
+    ageMinutes: Math.round(sample.ageMs / 60000),
+    lookbackDaysUsed: sample.lookbackDays
+  };
 }
 
 function counterKey(city) { return `${COUNTER_PREFIX}${city}`; }
@@ -346,6 +362,16 @@ export default {
         let data = await env.FORECA_CACHE.get(city, "json");
         if (!data) data = await refreshCity(city, CITIES[city], env);
         return json(data);
+      } catch (error) {
+        return json({ error: error.message }, 502);
+      }
+    }
+
+    if (url.pathname === "/api/snow-depth" && request.method === "GET") {
+      const city = url.searchParams.get("city");
+      if (!SNOW_STATIONS[city]) return json({ error: "Use city=vantaa or city=riihimaki" }, 400);
+      try {
+        return json(await latestSnowDepth(city));
       } catch (error) {
         return json({ error: error.message }, 502);
       }
